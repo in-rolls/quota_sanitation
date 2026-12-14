@@ -1,7 +1,7 @@
 library(testthat)
 
 root <- normalizePath(file.path("..", ".."), winslash = "/", mustWork = TRUE)
-source(file.path(root, "code", "replication", "00_utils.R"))
+source(file.path(root, "R", "utils.R"))
 
 test_that("iv_formula constructs valid 2SLS formula strings", {
   fml <- iv_formula("coverage16_17")
