@@ -15,15 +15,15 @@ run_mnrega_main <- function() {
   df <- load_gp_data()
 
   for (year in 2011:2018) {
-    df[[paste0("nrega_sanit_", year)]] <- 100 * (df[[paste0("sanitation_Labour_exp_Lakhs", year)]] +
-                                                   df[[paste0("sanit_Material_exp_Lakhs", year)]]) / df[["tot_new"]]
-    df[[paste0("nrega_water_", year)]] <- 100 * (df[[paste0("water_Labour_exp_Lakhs", year)]] +
-                                                   df[[paste0("water_Material_exp_Lakhs", year)]]) / df[["tot_new"]]
-    df[[paste0("nrega_total_", year)]] <- 100 * (df[[paste0("Labour_exp_disbursed_Lakhs", year)]] +
-                                                   df[[paste0("Material_exp_disbursed_Lakhs", year)]]) / df[["tot_new"]]
+    sanit_sum <- df[[paste0("sanitation_Labour_exp_Lakhs", year)]] + df[[paste0("sanit_Material_exp_Lakhs", year)]]
+    water_sum <- df[[paste0("water_Labour_exp_Lakhs", year)]] + df[[paste0("water_Material_exp_Lakhs", year)]]
+    total_sum <- df[[paste0("Labour_exp_disbursed_Lakhs", year)]] + df[[paste0("Material_exp_disbursed_Lakhs", year)]]
+    df[[paste0("nrega_sanit_", year)]] <- 100 * sanit_sum / df[["tot_new"]]
+    df[[paste0("nrega_water_", year)]] <- 100 * water_sum / df[["tot_new"]]
+    df[[paste0("nrega_total_", year)]] <- 100 * total_sum / df[["tot_new"]]
   }
 
-  df <- df %>%
+  df <- df |>
     mutate(
       nrega_total_2016_17 = nrega_total_2016 + nrega_total_2017,
       nrega_sanit_2016_17 = nrega_sanit_2016 + nrega_sanit_2017,
@@ -43,10 +43,10 @@ run_mnrega_main <- function() {
   )
 
   run_rd_ols <- function(data, outcome_var, bw) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(.data[[outcome_var]]), !is.na(femalereservation)) %>%
-      filter(is.finite(.data[[outcome_var]])) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(.data[[outcome_var]]), !is.na(femalereservation)) |>
+      filter(is.finite(.data[[outcome_var]])) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
     formula_obj <- as.formula(paste(outcome_var, "~ femalereservation + runningvar2_norm_std"))
@@ -83,7 +83,8 @@ run_mnrega_main <- function() {
 
     out_file <- paste0("output/replication/mnrega_main_bw", bw_label, ".tex")
     custom_stargazer(
-      models, notes = notes, digits = 2, float.env = "sidewaystable",
+      models,
+      notes = notes, digits = 2, float.env = "sidewaystable",
       covariate.labels = c("Female Reservation", "Running Variable"),
       column.labels = outcome_labels,
       add.lines = list(c("Bandwidth", rep(as.character(bw), length(outcomes)))),
@@ -109,33 +110,35 @@ run_mnrega_heterogeneous <- function() {
   df <- load_gp_data()
 
   for (year in 2011:2018) {
-    df[[paste0("nrega_sanit_", year)]] <- 100 * (df[[paste0("sanitation_Labour_exp_Lakhs", year)]] +
-                                                   df[[paste0("sanit_Material_exp_Lakhs", year)]]) / df[["tot_new"]]
-    df[[paste0("nrega_total_", year)]] <- 100 * (df[[paste0("Labour_exp_disbursed_Lakhs", year)]] +
-                                                   df[[paste0("Material_exp_disbursed_Lakhs", year)]]) / df[["tot_new"]]
+    sanit_sum <- df[[paste0("sanitation_Labour_exp_Lakhs", year)]] + df[[paste0("sanit_Material_exp_Lakhs", year)]]
+    total_sum <- df[[paste0("Labour_exp_disbursed_Lakhs", year)]] + df[[paste0("Material_exp_disbursed_Lakhs", year)]]
+    df[[paste0("nrega_sanit_", year)]] <- 100 * sanit_sum / df[["tot_new"]]
+    df[[paste0("nrega_total_", year)]] <- 100 * total_sum / df[["tot_new"]]
   }
 
   run_het_2sls <- function(data, outcome_var, bw) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) %>%
-      filter(is.finite(.data[[outcome_var]])) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) |>
+      filter(is.finite(.data[[outcome_var]])) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
-    if (nrow(sample_data) < 100) return(list(n = nrow(sample_data), coefs = NULL, ses = NULL))
+    if (nrow(sample_data) < 100) {
+      return(list(n = nrow(sample_data), coefs = NULL, ses = NULL))
+    }
 
-    formula_str <- sprintf(
-      "%s ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim",
-      outcome_var
+    formula_str <- iv_formula(outcome_var)
+
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
+        vcov_robust <- vcovHC(model, type = "HC1")
+        list(n = nrow(sample_data), coefs = coef(model), ses = sqrt(diag(vcov_robust)))
+      },
+      error = function(e) {
+        list(n = nrow(sample_data), coefs = NULL, ses = NULL)
+      }
     )
-
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
-      vcov_robust <- vcovHC(model, type = "HC1")
-      list(n = nrow(sample_data), coefs = coef(model), ses = sqrt(diag(vcov_robust)))
-    }, error = function(e) {
-      list(n = nrow(sample_data), coefs = NULL, ses = NULL)
-    })
   }
 
   nrega_sanit_outcomes <- paste0("nrega_sanit_", 2011:2017)
@@ -153,9 +156,13 @@ run_mnrega_heterogeneous <- function() {
   for (outcome in c(nrega_sanit_outcomes, nrega_total_outcomes)) {
     panel <- if (grepl("sanit", outcome)) "NREGA_Sanitation" else "NREGA_Total"
     year <- as.numeric(gsub(".*_(\\d{4})$", "\\1", outcome))
-    period <- if (year < 2015) "Pre-treatment"
-              else if (year == 2015) "Partial"
-              else "Post-treatment"
+    period <- if (year < 2015) {
+      "Pre-treatment"
+    } else if (year == 2015) {
+      "Partial"
+    } else {
+      "Post-treatment"
+    }
 
     for (bw in bandwidths) {
       r <- run_het_2sls(df, outcome, bw)
@@ -186,11 +193,13 @@ run_mnrega_heterogeneous <- function() {
     row_05 <- csv_df[csv_df$Outcome == paste0("nrega_sanit_", yr) & csv_df$Bandwidth == 0.05, ]
 
     if (nrow(row_10) > 0 && nrow(row_075) > 0 && nrow(row_05) > 0) {
-      cat(sprintf("%d | %+.3f (%.3f) | %+.3f (%.3f) | %+.3f (%.3f)\n",
-                  yr,
-                  row_10$Interaction_Coef, row_10$Interaction_SE,
-                  row_075$Interaction_Coef, row_075$Interaction_SE,
-                  row_05$Interaction_Coef, row_05$Interaction_SE))
+      cat(sprintf(
+        "%d | %+.3f (%.3f) | %+.3f (%.3f) | %+.3f (%.3f)\n",
+        yr,
+        row_10$Interaction_Coef, row_10$Interaction_SE,
+        row_075$Interaction_Coef, row_075$Interaction_SE,
+        row_05$Interaction_Coef, row_05$Interaction_SE
+      ))
     }
   }
 

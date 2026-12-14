@@ -297,6 +297,73 @@ The coverage-change specification yields a positive interaction across all three
 
 Program targeting, economic change and SBM implementation are candidate explanations for time-varying sanitation patterns. Their correlation with Muslim share alone would not invalidate the reservation design. An alternative explanation would have to affect the identified reservation contrast or its measurement in a way the specification does not absorb. The existing diagnostics do not identify which explanation accounts for the FY 2016–17 pattern.
 
+## Data Provenance & Reproduction
+
+The `data/` directory is **gitignored** (not in version control). Every input file is re-downloadable
+from a single authoritative source: the authors' replication archive on Harvard Dataverse.
+
+**Upstream source:** Chaturvedi, Das & Mahajan, *Replication Data for "When Do Gender Quotas Change
+Policy?"*, Harvard Dataverse, [`doi:10.7910/DVN/Z6RRUE`](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/Z6RRUE),
+license **CC0 1.0**. The dataset is a single archive, `sarpanch_toilets_replication.rar`
+(1.25 GB, md5 `a03621635795a85f5d997482acda163b`), which extracts to the full `data/`, `code/`, and
+`output/` tree. **Verified:** the archive contains all data files listed below, including the two NFHS
+recodes.
+
+### File inventory
+
+| File | Size | Original source | Consumed by | Local status |
+|------|-----:|-----------------|-------------|--------------|
+| `SBM_panel.dta` | 922 M | Derived (see lineage) | **replication R code** (`00_utils.R`) | **kept** |
+| `survey_sanitation_2014.dta` | 261 M | SQUAT survey (2014) | **replication R code** (`00_utils.R`) | **kept** |
+| `final election caste sbm.dta` | 142 M | GP-level SBM aggregate + Census 2011 + NREGS | **replication R code** (`00_utils.R`) | **kept** |
+| `census 2011 tehsil level religion.dta` | 24 K | Census 2011 | `figure_c2.do`, `code/validation/*.R` | kept |
+| `district tehsil block matching.dta` | 116 K | Census↔SBM crosswalk | original `.do` | kept |
+| `reds_femalehead_mechanism.dta` | 1.2 M | REDS 2006 | `table_4.do`, `table_c3_col3_4.do` | kept |
+| `reds_femalehead_polparticipation.dta` | 1.1 M | REDS 2006 | `table_4.do`, `table_c3_col3_4.do` | kept |
+| `matching_district_nfhs_admin.xlsx` | 136 K | NFHS↔admin crosswalk | original `.do` | kept |
+| `data_toilet_nfhs.xlsx` | 24 K | NFHS-derived | original `.do` | kept |
+| `SBM beneficiaries with gp details compressed.dta` | 6.0 G | SBM website (MDWS) + UP SEC 2015 elections, anonymized | `figure_c2.do`, `table_c4/c20-22/c21.do`, `code/validation/*.R` | **removed — restore from Dataverse** |
+| `SBM_panel_full.dta` | 5.2 G | Derived (see lineage) | `figure_c6/c9/c10.do` | **removed — restore from Dataverse** |
+| `IAIR71FL.DTA` | 3.6 G | NFHS-4 (2015-16) individual recode | `figure_c1_table_c3col1_2_c16.do` | **removed — restore from Dataverse** |
+| `IAHR71FL.DTA` | 3.5 G | NFHS-4 (2015-16) household recode | `figure_c1_table_c3col1_2_c16.do` | **removed — restore from Dataverse** |
+
+The four `removed` files (~18.3 GB) were deleted locally to save space. They are used **only** by the
+original authors' Stata `.do` build chain and the household-level R validation scripts (`code/validation/02`–`04`) — **never** by the
+analyses in `code/replication/*.R`, which read only the three `kept` inputs marked above.
+
+### Build lineage (so ancestry stays clear)
+
+```
+SBM beneficiaries with gp details compressed.dta   (~27M rural-UP households; SBM ⋈ UP 2015 elections)
+        │  panelize: households without a toilet before 2015
+        ▼
+SBM_panel_full.dta
+        │  subset to the bandwidth used in the RD
+        ▼
+SBM_panel.dta                                       ← analysis input (kept)
+
+final election caste sbm.dta                        ← GP-level SBM aggregate ⋈ Census 2011 + NREGS (kept)
+```
+
+NFHS recodes `IAIR71FL.DTA` / `IAHR71FL.DTA` are the India round of the DHS Program (`IA`=India,
+`IR`/`HR`=individual/household recode, phase 7). They are redistributed in the CC0 Dataverse archive;
+the canonical upstream is [dhsprogram.com](https://dhsprogram.com) (free registration) if needed.
+
+### Restore the removed files
+
+```bash
+# Re-download the full upstream tree (1.25 GB, CC0) and extract data/ in place:
+cd "$(git rev-parse --show-toplevel)"
+curl -L -o sarpanch_toilets_replication.rar \
+  "https://dataverse.harvard.edu/api/access/datafile/7677114"
+md5 sarpanch_toilets_replication.rar    # expect: a03621635795a85f5d997482acda163b
+unar -o . sarpanch_toilets_replication.rar   # extracts data/, code/, output/ (brew install unar)
+```
+
+**What the analysis needs:** `code/replication/*.R` requires only `SBM_panel.dta`,
+`final election caste sbm.dta`, and `survey_sanitation_2014.dta` — all kept locally — so the
+analyses run without any download (`make check`). Restore the archive only to re-run the original Stata `.do` files or household-level validation (`02`–`04`).
+
 ## Replication Files
 
 ### Code

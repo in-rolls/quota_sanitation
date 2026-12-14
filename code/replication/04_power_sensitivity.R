@@ -11,10 +11,10 @@ source("code/replication/00_utils.R")
 # =============================================================================
 
 run_power_analysis <- function() {
-  df <- load_gp_data(bw = 0.10) %>%
+  df <- load_gp_data(bw = 0.10) |>
     filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation))
 
-  formula_str <- "coverage16_17 ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim"
+  formula_str <- iv_formula("coverage16_17")
 
   model <- ivreg(as.formula(formula_str), data = df, weights = weight)
   vcov_robust <- vcovHC(model, type = "HC1")
@@ -51,7 +51,9 @@ run_power_analysis <- function() {
     estimates <- rnorm(n_sim, mean = true_effect, sd = se)
     significant <- abs(estimates) > z_crit * se
 
-    if (sum(significant) == 0) return(list(power = 0, type_m = NA, type_s = NA))
+    if (sum(significant) == 0) {
+      return(list(power = 0, type_m = NA, type_s = NA))
+    }
 
     sig_estimates <- estimates[significant]
     list(
@@ -73,8 +75,10 @@ run_power_analysis <- function() {
 
   for (true_eff in true_effects) {
     res <- calc_type_m(true_eff, se_obs)
-    cat(sprintf("    %3d     | %5.1f%% |         %.2f          |       %.1f%%\n",
-                true_eff, 100 * res$power, res$type_m, 100 * res$type_s))
+    cat(sprintf(
+      "    %3d     | %5.1f%% |         %.2f          |       %.1f%%\n",
+      true_eff, 100 * res$power, res$type_m, 100 * res$type_s
+    ))
 
     results <- rbind(results, data.frame(
       true_effect = true_eff, se = se_obs, power = res$power,
@@ -106,10 +110,10 @@ run_power_analysis <- function() {
 # =============================================================================
 
 run_sensitivity_analysis <- function() {
-  df <- load_gp_data(bw = 0.10) %>%
+  df <- load_gp_data(bw = 0.10) |>
     filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation))
 
-  formula_str <- "coverage16_17 ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim"
+  formula_str <- iv_formula("coverage16_17")
 
   model <- ivreg(as.formula(formula_str), data = df, weights = weight)
   vcov_robust <- vcovHC(model, type = "HC1")
@@ -165,8 +169,10 @@ run_sensitivity_analysis <- function() {
   cat(sprintf("by a risk ratio of at least %.2f each.\n\n", evalue_point))
 
   m_reduced <- lm(coverage16_17 ~ runningvar2_norm_std + muslim_share, data = df, weights = weight)
-  m_full <- lm(coverage16_17 ~ femalereservation + muslim_share + femalereservation:muslim_share +
-                 runningvar2_norm_std, data = df, weights = weight)
+  m_full <- lm(
+    coverage16_17 ~ femalereservation + muslim_share + femalereservation:muslim_share + runningvar2_norm_std,
+    data = df, weights = weight
+  )
 
   r2_full <- summary(m_full)$r.squared
   r2_reduced <- summary(m_reduced)$r.squared
@@ -180,10 +186,14 @@ run_sensitivity_analysis <- function() {
   cat(sprintf("Partial R-squared of treatment: %.4f (%.2f%%)\n\n", partial_r2, 100 * partial_r2))
 
   results <- data.frame(
-    metric = c("Coefficient", "SE", "CI_lower", "CI_upper", "Outcome_SD",
-               "Cohens_d", "Approximate_RR", "E_value_point", "E_value_CI", "Partial_R2_treatment"),
-    value = c(coef_obs, se_obs, ci_lo, ci_hi, outcome_sd,
-              d_obs, rr_obs, evalue_point, evalue_ci, partial_r2),
+    metric = c(
+      "Coefficient", "SE", "CI_lower", "CI_upper", "Outcome_SD",
+      "Cohens_d", "Approximate_RR", "E_value_point", "E_value_CI", "Partial_R2_treatment"
+    ),
+    value = c(
+      coef_obs, se_obs, ci_lo, ci_hi, outcome_sd,
+      d_obs, rr_obs, evalue_point, evalue_ci, partial_r2
+    ),
     stringsAsFactors = FALSE
   )
 

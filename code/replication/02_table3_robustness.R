@@ -25,30 +25,35 @@ run_pretrends <- function() {
   df <- load_gp_data()
 
   run_het_2sls <- function(data, outcome_var, bw) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) %>%
-      filter(is.finite(.data[[outcome_var]])) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) |>
+      filter(is.finite(.data[[outcome_var]])) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
-    if (nrow(sample_data) < 100) return(list(n = nrow(sample_data), coefs = NULL, ses = NULL))
+    if (nrow(sample_data) < 100) {
+      return(list(n = nrow(sample_data), coefs = NULL, ses = NULL))
+    }
 
-    formula_str <- sprintf(
-      "%s ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim",
-      outcome_var
+    formula_str <- iv_formula(outcome_var)
+
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
+        vcov_robust <- vcovHC(model, type = "HC1")
+        list(n = nrow(sample_data), coefs = coef(model), ses = sqrt(diag(vcov_robust)))
+      },
+      error = function(e) {
+        list(n = nrow(sample_data), coefs = NULL, ses = NULL)
+      }
     )
-
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
-      vcov_robust <- vcovHC(model, type = "HC1")
-      list(n = nrow(sample_data), coefs = coef(model), ses = sqrt(diag(vcov_robust)))
-    }, error = function(e) {
-      list(n = nrow(sample_data), coefs = NULL, ses = NULL)
-    })
   }
 
   outcomes <- c("coverage13_14", "coverage14_15", "coverage15_16", "coverage16_17", "coverage17_18", "coverage18_19")
-  periods <- c("Pre-treatment", "Pre-treatment", "Partial (elections Oct 2015)", "Post-treatment", "Post-treatment", "Post-treatment")
+  periods <- c(
+    "Pre-treatment", "Pre-treatment", "Partial (elections Oct 2015)",
+    "Post-treatment", "Post-treatment", "Post-treatment"
+  )
   bandwidths <- c(0.10, 0.075, 0.05)
 
   cat("============================================================\n")
@@ -98,11 +103,13 @@ run_pretrends <- function() {
       sig_075 <- ifelse(row_075$Interaction_pval < 0.05, "*", "")
       sig_05 <- ifelse(row_05$Interaction_pval < 0.05, "*", "")
 
-      cat(sprintf("%-14s | %-15s | %+6.1f (%4.1f)%s | %+6.1f (%4.1f)%s | %+6.1f (%4.1f)%s\n",
-                  outcome, substr(period, 1, 15),
-                  row_10$Interaction_Coef, row_10$Interaction_SE, sig_10,
-                  row_075$Interaction_Coef, row_075$Interaction_SE, sig_075,
-                  row_05$Interaction_Coef, row_05$Interaction_SE, sig_05))
+      cat(sprintf(
+        "%-14s | %-15s | %+6.1f (%4.1f)%s | %+6.1f (%4.1f)%s | %+6.1f (%4.1f)%s\n",
+        outcome, substr(period, 1, 15),
+        row_10$Interaction_Coef, row_10$Interaction_SE, sig_10,
+        row_075$Interaction_Coef, row_075$Interaction_SE, sig_075,
+        row_05$Interaction_Coef, row_05$Interaction_SE, sig_05
+      ))
     }
   }
 
@@ -130,35 +137,37 @@ run_pretrends <- function() {
 run_did_robustness <- function() {
   df <- load_gp_data()
 
-  df <- df %>%
+  df <- df |>
     mutate(coverage_change = coverage16_17 - coverage14_15)
 
   run_het_2sls <- function(data, outcome_var, bw) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) %>%
-      filter(is.finite(.data[[outcome_var]])) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) |>
+      filter(is.finite(.data[[outcome_var]])) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
-    if (nrow(sample_data) < 100) return(NULL)
+    if (nrow(sample_data) < 100) {
+      return(NULL)
+    }
 
-    formula_str <- sprintf(
-      "%s ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim",
-      outcome_var
+    formula_str <- iv_formula(outcome_var)
+
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
+        vcov_robust <- vcovHC(model, type = "HC1")
+        coef_int <- coef(model)["female_x_muslim"]
+        se_int <- sqrt(vcov_robust["female_x_muslim", "female_x_muslim"])
+        list(
+          n = nrow(sample_data),
+          coef = coef_int,
+          se = se_int,
+          pval = 2 * (1 - pnorm(abs(coef_int / se_int)))
+        )
+      },
+      error = function(e) NULL
     )
-
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
-      vcov_robust <- vcovHC(model, type = "HC1")
-      coef_int <- coef(model)["female_x_muslim"]
-      se_int <- sqrt(vcov_robust["female_x_muslim", "female_x_muslim"])
-      list(
-        n = nrow(sample_data),
-        coef = coef_int,
-        se = se_int,
-        pval = 2 * (1 - pnorm(abs(coef_int / se_int)))
-      )
-    }, error = function(e) NULL)
   }
 
   cat("============================================================\n")
@@ -178,8 +187,10 @@ run_did_robustness <- function() {
     r <- run_het_2sls(df, "coverage_change", bw)
     if (!is.null(r)) {
       sig <- ifelse(r$pval < 0.05, "*", "")
-      cat(sprintf("  %.3f   | %5d | %+10.2f      | %5.2f | %.4f%s\n",
-                  bw, r$n, r$coef, r$se, r$pval, sig))
+      cat(sprintf(
+        "  %.3f   | %5d | %+10.2f      | %5.2f | %.4f%s\n",
+        bw, r$n, r$coef, r$se, r$pval, sig
+      ))
       results[[length(results) + 1]] <- data.frame(
         Outcome = "coverage_change", Bandwidth = bw, N = r$n,
         Interaction_Coef = round(r$coef, 4),
@@ -216,7 +227,7 @@ run_did_robustness <- function() {
 run_did_corrected <- function() {
   df <- load_gp_data()
 
-  df <- df %>%
+  df <- df |>
     mutate(
       coverage_change = coverage16_17 - coverage14_15,
       cov14_corrected = pmin(coverage14_15, coverage15_16, coverage16_17, na.rm = TRUE),
@@ -231,31 +242,33 @@ run_did_corrected <- function() {
   corr_mean <- mean(df$cov14_corrected, na.rm = TRUE)
 
   run_het_2sls <- function(data, outcome_var, bw) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) %>%
-      filter(is.finite(.data[[outcome_var]])) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(femalereservation)) |>
+      filter(is.finite(.data[[outcome_var]])) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
-    if (nrow(sample_data) < 100) return(NULL)
+    if (nrow(sample_data) < 100) {
+      return(NULL)
+    }
 
-    formula_str <- sprintf(
-      "%s ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim",
-      outcome_var
+    formula_str <- iv_formula(outcome_var)
+
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
+        vcov_robust <- vcovHC(model, type = "HC1")
+        coef_int <- coef(model)["female_x_muslim"]
+        se_int <- sqrt(vcov_robust["female_x_muslim", "female_x_muslim"])
+        list(
+          n = nrow(sample_data),
+          coef = coef_int,
+          se = se_int,
+          pval = 2 * (1 - pnorm(abs(coef_int / se_int)))
+        )
+      },
+      error = function(e) NULL
     )
-
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
-      vcov_robust <- vcovHC(model, type = "HC1")
-      coef_int <- coef(model)["female_x_muslim"]
-      se_int <- sqrt(vcov_robust["female_x_muslim", "female_x_muslim"])
-      list(
-        n = nrow(sample_data),
-        coef = coef_int,
-        se = se_int,
-        pval = 2 * (1 - pnorm(abs(coef_int / se_int)))
-      )
-    }, error = function(e) NULL)
   }
 
   cat("============================================================\n")
@@ -288,9 +301,11 @@ run_did_corrected <- function() {
       sig_corr <- ifelse(r_corr$pval < 0.05, "*", "")
       change_pct <- 100 * (r_corr$coef - r_orig$coef) / abs(r_orig$coef)
 
-      cat(sprintf("  %.3f     | %+6.1f  %5.1f  %.4f%s | %+6.1f  %5.1f  %.4f%s  | %+.1f%%\n",
-                  bw, r_orig$coef, r_orig$se, r_orig$pval, sig_orig,
-                  r_corr$coef, r_corr$se, r_corr$pval, sig_corr, change_pct))
+      cat(sprintf(
+        "  %.3f     | %+6.1f  %5.1f  %.4f%s | %+6.1f  %5.1f  %.4f%s  | %+.1f%%\n",
+        bw, r_orig$coef, r_orig$se, r_orig$pval, sig_orig,
+        r_corr$coef, r_corr$se, r_corr$pval, sig_corr, change_pct
+      ))
 
       results_orig[[length(results_orig) + 1]] <- data.frame(
         Outcome = "coverage_change", Bandwidth = bw, N = r_orig$n,
@@ -342,23 +357,29 @@ run_did_corrected <- function() {
 # =============================================================================
 
 run_leave_one_out <- function() {
-  df <- load_gp_data(bw = 0.10) %>%
-    filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation)) %>%
+  df <- load_gp_data(bw = 0.10) |>
+    filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation)) |>
     mutate(muslim_bin = cut(muslim_share,
-                            breaks = seq(0, 1.01, by = 0.05),
-                            include.lowest = TRUE, right = FALSE,
-                            labels = sprintf("[%.2f, %.2f)", seq(0, 0.96, by = 0.05), seq(0.05, 1.01, by = 0.05))))
+      breaks = seq(0, 1.01, by = 0.05),
+      include.lowest = TRUE, right = FALSE,
+      labels = sprintf("[%.2f, %.2f)", seq(0, 0.96, by = 0.05), seq(0.05, 1.01, by = 0.05))
+    ))
 
   run_2sls <- function(data) {
-    formula_str <- "coverage16_17 ~ femalereservation + female_x_muslim + runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim | runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim + femaleinstrument + inst_x_muslim"
+    formula_str <- iv_formula("coverage16_17")
 
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = data, weights = weight)
-      vcov_robust <- vcovHC(model, type = "HC1")
-      list(coef = coef(model)["female_x_muslim"],
-           se = sqrt(vcov_robust["female_x_muslim", "female_x_muslim"]),
-           n = nrow(data))
-    }, error = function(e) list(coef = NA, se = NA, n = nrow(data)))
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = data, weights = weight)
+        vcov_robust <- vcovHC(model, type = "HC1")
+        list(
+          coef = coef(model)["female_x_muslim"],
+          se = sqrt(vcov_robust["female_x_muslim", "female_x_muslim"]),
+          n = nrow(data)
+        )
+      },
+      error = function(e) list(coef = NA, se = NA, n = nrow(data))
+    )
   }
 
   cat("============================================================\n")
@@ -366,8 +387,10 @@ run_leave_one_out <- function() {
   cat("============================================================\n\n")
 
   full_result <- run_2sls(df)
-  cat(sprintf("Full sample: Coef = %.1f (SE = %.1f), N = %d\n\n",
-              full_result$coef, full_result$se, full_result$n))
+  cat(sprintf(
+    "Full sample: Coef = %.1f (SE = %.1f), N = %d\n\n",
+    full_result$coef, full_result$se, full_result$n
+  ))
 
   bins <- sort(unique(df$muslim_bin[!is.na(df$muslim_bin)]))
   bin_counts <- table(df$muslim_bin)
@@ -383,16 +406,18 @@ run_leave_one_out <- function() {
 
   for (b in bins) {
     if (bin_counts[b] >= 10) {
-      df_loo <- df %>% filter(muslim_bin != b)
+      df_loo <- df |> filter(muslim_bin != b)
       loo_result <- run_2sls(df_loo)
 
       if (!is.na(loo_result$coef)) {
         change <- loo_result$coef - full_result$coef
         pct_change <- 100 * change / full_result$coef
 
-        cat(sprintf("%-18s | %9d | %11d | %7.1f | %6.1f | %+7.1f | %+6.1f%%\n",
-                    as.character(b), as.numeric(bin_counts[b]), loo_result$n,
-                    loo_result$coef, loo_result$se, change, pct_change))
+        cat(sprintf(
+          "%-18s | %9d | %11d | %7.1f | %6.1f | %+7.1f | %+6.1f%%\n",
+          as.character(b), as.numeric(bin_counts[b]), loo_result$n,
+          loo_result$coef, loo_result$se, change, pct_change
+        ))
 
         results <- rbind(results, data.frame(
           bin = as.character(b), dropped_n = as.numeric(bin_counts[b]),
@@ -413,7 +438,7 @@ run_leave_one_out <- function() {
 # =============================================================================
 
 run_specification_curve <- function() {
-  df <- load_gp_data() %>%
+  df <- load_gp_data() |>
     mutate(
       running_sq_x_inst = running_sq * femaleinstrument,
       running_sq_x_muslim = running_sq * muslim_share,
@@ -425,23 +450,27 @@ run_specification_curve <- function() {
   covariate_sets <- c("none", "baseline", "demographics", "district_fe", "full")
 
   run_spec <- function(data, bw, form, cov_set) {
-    sample_data <- data %>%
-      filter(abs(runningvar2_norm_std) <= bw) %>%
-      filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation)) %>%
-      filter(!is.na(district)) %>%
+    sample_data <- data |>
+      filter(abs(runningvar2_norm_std) <= bw) |>
+      filter(!is.na(coverage16_17), !is.na(muslim_share), !is.na(femalereservation)) |>
+      filter(!is.na(district)) |>
       mutate(weight = (bw - abs(runningvar2_norm_std)) / bw)
 
     if (cov_set %in% c("baseline", "demographics", "full")) {
-      sample_data <- sample_data %>% filter(!is.na(coverage14_15))
+      sample_data <- sample_data |> filter(!is.na(coverage14_15))
     }
     if (cov_set %in% c("demographics", "full")) {
-      sample_data <- sample_data %>% filter(!is.na(tot_new), !is.na(sc_prop), !is.na(st_prop))
+      sample_data <- sample_data |> filter(!is.na(tot_new), !is.na(sc_prop), !is.na(st_prop))
     }
 
-    if (nrow(sample_data) < 50) return(NULL)
+    if (nrow(sample_data) < 50) {
+      return(NULL)
+    }
 
     n_clusters <- length(unique(sample_data$district))
-    if (n_clusters < 10) return(NULL)
+    if (n_clusters < 10) {
+      return(NULL)
+    }
 
     base_exog <- "runningvar2_norm_std + running_x_inst + muslim_share + running_x_muslim + running_x_inst_x_muslim"
     if (form == "quadratic") {
@@ -449,32 +478,38 @@ run_specification_curve <- function() {
     }
 
     cov_part <- switch(cov_set,
-                       "none" = "",
-                       "baseline" = " + coverage14_15",
-                       "demographics" = " + coverage14_15 + tot_new + sc_prop + st_prop",
-                       "district_fe" = " + district_factor",
-                       "full" = " + coverage14_15 + tot_new + sc_prop + st_prop + district_factor")
+      "none" = "",
+      "baseline" = " + coverage14_15",
+      "demographics" = " + coverage14_15 + tot_new + sc_prop + st_prop",
+      "district_fe" = " + district_factor",
+      "full" = " + coverage14_15 + tot_new + sc_prop + st_prop + district_factor"
+    )
 
-    formula_str <- sprintf("coverage16_17 ~ femalereservation + female_x_muslim + %s%s | %s%s + femaleinstrument + inst_x_muslim",
-                           base_exog, cov_part, base_exog, cov_part)
+    formula_str <- sprintf(
+      "coverage16_17 ~ femalereservation + female_x_muslim + %s%s | %s%s + femaleinstrument + inst_x_muslim",
+      base_exog, cov_part, base_exog, cov_part
+    )
 
-    tryCatch({
-      model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
-      vcov_cl <- vcovCL(model, cluster = sample_data$district, type = "HC1")
-      coef_int <- coef(model)["female_x_muslim"]
-      se_cl <- sqrt(vcov_cl["female_x_muslim", "female_x_muslim"])
-      t_stat <- coef_int / se_cl
-      df <- n_clusters - 1
-      pval <- 2 * (1 - pt(abs(t_stat), df = df))
+    tryCatch(
+      {
+        model <- ivreg(as.formula(formula_str), data = sample_data, weights = weight)
+        vcov_cl <- vcovCL(model, cluster = sample_data$district, type = "HC1")
+        coef_int <- coef(model)["female_x_muslim"]
+        se_cl <- sqrt(vcov_cl["female_x_muslim", "female_x_muslim"])
+        t_stat <- coef_int / se_cl
+        df <- n_clusters - 1
+        pval <- 2 * (1 - pt(abs(t_stat), df = df))
 
-      list(
-        coef = coef_int, se = se_cl, pval = pval,
-        ci_lower = coef_int - qt(0.975, df) * se_cl,
-        ci_upper = coef_int + qt(0.975, df) * se_cl,
-        n = nrow(sample_data), n_clusters = n_clusters,
-        sig_05 = pval < 0.05, sig_10 = pval < 0.10
-      )
-    }, error = function(e) NULL)
+        list(
+          coef = coef_int, se = se_cl, pval = pval,
+          ci_lower = coef_int - qt(0.975, df) * se_cl,
+          ci_upper = coef_int + qt(0.975, df) * se_cl,
+          n = nrow(sample_data), n_clusters = n_clusters,
+          sig_05 = pval < 0.05, sig_10 = pval < 0.10
+        )
+      },
+      error = function(e) NULL
+    )
   }
 
   cat("============================================================\n")
@@ -511,7 +546,7 @@ run_specification_curve <- function() {
   cat("\n\n")
 
   results <- results[order(results$coef), ]
-  results$rank <- 1:nrow(results)
+  results$rank <- seq_len(nrow(results))
 
   cat(sprintf("Total specifications: %d\n", nrow(results)))
   cat(sprintf("Significant at p < 0.05: %d (%.0f%%)\n", sum(results$sig_05), 100 * mean(results$sig_05)))
@@ -521,8 +556,10 @@ run_specification_curve <- function() {
   for (b in bandwidths) {
     subset <- results[results$bandwidth == b, ]
     if (nrow(subset) > 0) {
-      cat(sprintf("  BW = %.3f: %d/%d significant (%.0f%%)\n",
-                  b, sum(subset$sig_05), nrow(subset), 100 * mean(subset$sig_05)))
+      cat(sprintf(
+        "  BW = %.3f: %d/%d significant (%.0f%%)\n",
+        b, sum(subset$sig_05), nrow(subset), 100 * mean(subset$sig_05)
+      ))
     }
   }
 
@@ -533,14 +570,22 @@ run_specification_curve <- function() {
     geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
     geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper, color = sig_05), width = 0, alpha = 0.5) +
     geom_point(aes(color = sig_05, shape = covariate_set), size = 2) +
-    scale_color_manual(values = c("FALSE" = "gray50", "TRUE" = "red"),
-                       labels = c("FALSE" = "p >= 0.05", "TRUE" = "p < 0.05"), name = "Significance") +
-    scale_shape_manual(values = c("none" = 16, "baseline" = 17, "demographics" = 15,
-                                  "district_fe" = 18, "full" = 8), name = "Covariates") +
-    labs(x = "Specification (ranked by coefficient)", y = "Female × Muslim Share Coefficient",
-         title = "Specification Curve: Multiverse Analysis",
-         subtitle = sprintf("%d specifications; %d (%.0f%%) significant at p < 0.05",
-                            nrow(results), sum(results$sig_05), 100 * mean(results$sig_05))) +
+    scale_color_manual(
+      values = c("FALSE" = "gray50", "TRUE" = "red"),
+      labels = c("FALSE" = "p >= 0.05", "TRUE" = "p < 0.05"), name = "Significance"
+    ) +
+    scale_shape_manual(values = c(
+      "none" = 16, "baseline" = 17, "demographics" = 15,
+      "district_fe" = 18, "full" = 8
+    ), name = "Covariates") +
+    labs(
+      x = "Specification (ranked by coefficient)", y = "Female × Muslim Share Coefficient",
+      title = "Specification Curve: Multiverse Analysis",
+      subtitle = sprintf(
+        "%d specifications; %d (%.0f%%) significant at p < 0.05",
+        nrow(results), sum(results$sig_05), 100 * mean(results$sig_05)
+      )
+    ) +
     theme_minimal() +
     theme(legend.position = "bottom", legend.box = "horizontal")
 

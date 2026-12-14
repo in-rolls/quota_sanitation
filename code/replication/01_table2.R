@@ -19,62 +19,71 @@ run_table2_by_state <- function() {
 
   run_models <- function(data, state_label) {
     results <- list()
-    sample1 <- data %>% filter(eval(filter_toiletuse))
-    sample2 <- data %>% filter(eval(filter_latrinepref))
+    sample1 <- data |> filter(eval(filter_toiletuse))
+    sample2 <- data |> filter(eval(filter_latrinepref))
 
-    tryCatch({
-      m1 <- feols(
-        toiletuse ~ female + female:muslim_share +
-          e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t |
-          villagecode_f + e8_f,
-        data = sample1, vcov = "hetero"
-      )
-      results$m1 <- list(
-        model = m1, n = nobs(m1),
-        mean_dv = mean(sample1$toiletuse[!is.na(sample1$toiletuse)], na.rm = TRUE),
-        coef_female = coef(m1)["female"],
-        se_female = sqrt(vcov(m1)["female", "female"]),
-        coef_interaction = coef(m1)["female:muslim_share"],
-        se_interaction = sqrt(vcov(m1)["female:muslim_share", "female:muslim_share"])
-      )
-    }, error = function(e) results$m1 <<- list(error = e$message))
+    tryCatch(
+      {
+        m1 <- feols(
+          toiletuse ~ female + female:muslim_share +
+            e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t |
+            villagecode_f + e8_f,
+          data = sample1, vcov = "hetero"
+        )
+        results$m1 <- list(
+          model = m1, n = nobs(m1),
+          mean_dv = mean(sample1$toiletuse[!is.na(sample1$toiletuse)], na.rm = TRUE),
+          coef_female = coef(m1)["female"],
+          se_female = sqrt(vcov(m1)["female", "female"]),
+          coef_interaction = coef(m1)["female:muslim_share"],
+          se_interaction = sqrt(vcov(m1)["female:muslim_share", "female:muslim_share"])
+        )
+      },
+      error = function(e) results$m1 <<- list(error = e$message)
+    )
 
-    tryCatch({
-      m2 <- feols(
-        toiletuse ~ female + female:muslim_share +
-          e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t |
-          hhid_f + e8_f,
-        data = sample1, vcov = "hetero"
-      )
-      results$m2 <- list(
-        model = m2, n = nobs(m2),
-        mean_dv = mean(sample1$toiletuse[!is.na(sample1$toiletuse)], na.rm = TRUE),
-        coef_female = coef(m2)["female"],
-        se_female = sqrt(vcov(m2)["female", "female"]),
-        coef_interaction = coef(m2)["female:muslim_share"],
-        se_interaction = sqrt(vcov(m2)["female:muslim_share", "female:muslim_share"])
-      )
-    }, error = function(e) results$m2 <<- list(error = e$message))
+    tryCatch(
+      {
+        m2 <- feols(
+          toiletuse ~ female + female:muslim_share +
+            e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t |
+            hhid_f + e8_f,
+          data = sample1, vcov = "hetero"
+        )
+        results$m2 <- list(
+          model = m2, n = nobs(m2),
+          mean_dv = mean(sample1$toiletuse[!is.na(sample1$toiletuse)], na.rm = TRUE),
+          coef_female = coef(m2)["female"],
+          se_female = sqrt(vcov(m2)["female", "female"]),
+          coef_interaction = coef(m2)["female:muslim_share"],
+          se_interaction = sqrt(vcov(m2)["female:muslim_share", "female:muslim_share"])
+        )
+      },
+      error = function(e) results$m2 <<- list(error = e$message)
+    )
 
     for (m_idx in 3:5) {
       m_name <- paste0("m", m_idx)
       dv <- paste0("latrine_pref", m_idx - 2)
-      tryCatch({
-        m <- feols(
-          as.formula(paste(dv, "~ female + female:muslim_share +
+      tryCatch(
+        {
+          m <- feols(
+            as.formula(paste(dv, "~ female + female:muslim_share +
             e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t |
             villagecode_f + e8_f")),
-          data = sample2, vcov = "hetero"
-        )
-        results[[m_name]] <- list(
-          model = m, n = nobs(m),
-          mean_dv = mean(sample2[[dv]][!is.na(sample2[[dv]])], na.rm = TRUE),
-          coef_female = coef(m)["female"],
-          se_female = sqrt(vcov(m)["female", "female"]),
-          coef_interaction = coef(m)["female:muslim_share"],
-          se_interaction = sqrt(vcov(m)["female:muslim_share", "female:muslim_share"])
-        )
-      }, error = function(e) results[[m_name]] <<- list(error = e$message))
+            data = sample2, vcov = "hetero"
+          )
+          results[[m_name]] <- list(
+            model = m, n = nobs(m),
+            mean_dv = mean(sample2[[dv]][!is.na(sample2[[dv]])], na.rm = TRUE),
+            coef_female = coef(m)["female"],
+            se_female = sqrt(vcov(m)["female", "female"]),
+            coef_interaction = coef(m)["female:muslim_share"],
+            se_interaction = sqrt(vcov(m)["female:muslim_share", "female:muslim_share"])
+          )
+        },
+        error = function(e) results[[m_name]] <<- list(error = e$message)
+      )
     }
 
     results$state <- state_label
@@ -94,8 +103,13 @@ run_table2_by_state <- function() {
             Note = m$error, stringsAsFactors = FALSE
           )
         } else if (!is.null(m$model)) {
-          dv_name <- switch(m_name, m1 = "toiletuse", m2 = "toiletuse",
-                            m3 = "latrine_pref1", m4 = "latrine_pref2", m5 = "latrine_pref3")
+          dv_name <- switch(m_name,
+            m1 = "toiletuse",
+            m2 = "toiletuse",
+            m3 = "latrine_pref1",
+            m4 = "latrine_pref2",
+            m5 = "latrine_pref3"
+          )
           rows[[length(rows) + 1]] <- data.frame(
             State = state, Model = m_name, DV = dv_name, N = m$n,
             Mean_DV = round(m$mean_dv, 4),
@@ -117,7 +131,7 @@ run_table2_by_state <- function() {
   state_results <- list()
   for (state in unique(df$state_name[!is.na(df$state_name)])) {
     cat(sprintf("  Running models for %s...\n", state))
-    state_results[[state]] <- run_models(df %>% filter(state_name == state), state)
+    state_results[[state]] <- run_models(df |> filter(state_name == state), state)
   }
 
   all_results <- c(list(pooled_results), state_results)
@@ -138,20 +152,26 @@ run_table2_control_sensitivity <- function() {
   filter_toiletuse <- quote(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 1 & (is.na(b2_3_) | b2_3_ != 1))
   filter_latrinepref <- quote(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 2 & (is.na(b2_3_) | b2_3_ != 1) & selected == 1)
 
-  df <- df %>%
+  df <- df |>
     mutate(female_x_muslim = female * muslim_share)
 
-  df_use <- df %>% filter(eval(filter_toiletuse))
-  df_pref <- df %>% filter(eval(filter_latrinepref))
+  df_use <- df |> filter(eval(filter_toiletuse))
+  df_pref <- df |> filter(eval(filter_latrinepref))
 
   run_specs <- function(data, outcome) {
     m1 <- lm(as.formula(paste(outcome, "~ female + female_x_muslim")), data = data)
     m2 <- feols(as.formula(paste(outcome, "~ female + female_x_muslim | villagecode_f")),
-                data = data, vcov = "hetero")
-    m3 <- feols(as.formula(paste(outcome, "~ female + female_x_muslim + e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t | villagecode_f")),
-                data = data, vcov = "hetero")
-    m4 <- feols(as.formula(paste(outcome, "~ female + female_x_muslim + e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t | villagecode_f + e8_f")),
-                data = data, vcov = "hetero")
+      data = data, vcov = "hetero"
+    )
+    wealth_controls <- "e11_a + e11_b + e11_c + e11_d + e11_e + e11_h + e11_j + e11_p + e11_t"
+    m3 <- feols(
+      as.formula(paste(outcome, "~ female + female_x_muslim +", wealth_controls, "| villagecode_f")),
+      data = data, vcov = "hetero"
+    )
+    m4 <- feols(
+      as.formula(paste(outcome, "~ female + female_x_muslim +", wealth_controls, "| villagecode_f + e8_f")),
+      data = data, vcov = "hetero"
+    )
 
     get_row <- function(model, spec_name, is_lm = FALSE) {
       coef_f <- coef(model)["female"]
@@ -194,10 +214,12 @@ run_table2_control_sensitivity <- function() {
   for (out in unique(results$outcome)) {
     cat(sprintf("%s:\n", out))
     sub <- results[results$outcome == out, ]
-    for (i in 1:nrow(sub)) {
+    for (i in seq_len(nrow(sub))) {
       sig <- ifelse(sub$interaction_pval[i] < 0.05, "*", "")
-      cat(sprintf("  %s: %.3f (%.3f)%s\n",
-                  sub$specification[i], sub$interaction_coef[i], sub$interaction_se[i], sig))
+      cat(sprintf(
+        "  %s: %.3f (%.3f)%s\n",
+        sub$specification[i], sub$interaction_coef[i], sub$interaction_se[i], sig
+      ))
     }
     cat("\n")
   }
@@ -212,9 +234,9 @@ run_table2_control_sensitivity <- function() {
 run_dose_response_preferences <- function() {
   df <- load_survey_data()
 
-  df_pref <- df %>%
-    filter(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 2 & (is.na(b2_3_) | b2_3_ != 1)) %>%
-    filter(!is.na(latrine_pref1), !is.na(muslim_share), !is.na(female)) %>%
+  df_pref <- df |>
+    filter(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 2 & (is.na(b2_3_) | b2_3_ != 1)) |>
+    filter(!is.na(latrine_pref1), !is.na(muslim_share), !is.na(female)) |>
     mutate(muslim_bin = cut(muslim_share, breaks = seq(0, 1, by = 0.1), include.lowest = TRUE))
 
   cat("=================================================================\n")
@@ -224,9 +246,9 @@ run_dose_response_preferences <- function() {
   cat("If true, Diff should increase monotonically with Muslim share.\n\n")
 
   compute_dose <- function(data, label) {
-    dose <- data %>%
-      group_by(muslim_bin, female) %>%
-      summarise(mean_pref = mean(latrine_pref1, na.rm = TRUE), n = n(), .groups = "drop") %>%
+    dose <- data |>
+      group_by(muslim_bin, female) |>
+      summarise(mean_pref = mean(latrine_pref1, na.rm = TRUE), n = n(), .groups = "drop") |>
       filter(n >= 10)
 
     cat(sprintf("%s\n", label))
@@ -236,12 +258,14 @@ run_dose_response_preferences <- function() {
     results <- data.frame()
     for (b in sort(unique(dose$muslim_bin))) {
       if (is.na(b)) next
-      d0 <- dose %>% filter(muslim_bin == b, female == 0)
-      d1 <- dose %>% filter(muslim_bin == b, female == 1)
+      d0 <- dose |> filter(muslim_bin == b, female == 0)
+      d1 <- dose |> filter(muslim_bin == b, female == 1)
       if (nrow(d0) > 0 && nrow(d1) > 0) {
         diff <- d1$mean_pref - d0$mean_pref
-        cat(sprintf("%-12s | %5.2f (%4d)  | %5.2f (%4d)  | %+6.2f\n",
-                    as.character(b), d0$mean_pref, d0$n, d1$mean_pref, d1$n, diff))
+        cat(sprintf(
+          "%-12s | %5.2f (%4d)  | %5.2f (%4d)  | %+6.2f\n",
+          as.character(b), d0$mean_pref, d0$n, d1$mean_pref, d1$n, diff
+        ))
         results <- rbind(results, data.frame(
           state = label, muslim_bin = as.character(b),
           pref_female0 = d0$mean_pref, n_female0 = d0$n,
@@ -256,7 +280,7 @@ run_dose_response_preferences <- function() {
   all_results <- compute_dose(df_pref, "ALL STATES POOLED")
 
   for (st in c("Uttar Pradesh", "Madhya Pradesh", "Bihar", "Rajasthan", "Haryana")) {
-    st_data <- df_pref %>% filter(state_name == st)
+    st_data <- df_pref |> filter(state_name == st)
     if (nrow(st_data) > 50) {
       st_results <- compute_dose(st_data, st)
       all_results <- rbind(all_results, st_results)
@@ -276,18 +300,22 @@ run_gam_table2 <- function() {
   df <- load_survey_data()
 
   run_gam_analysis <- function(data, outcome_var, outcome_label) {
-    data <- data %>% filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(female))
+    data <- data |> filter(!is.na(.data[[outcome_var]]), !is.na(muslim_share), !is.na(female))
 
     cat(sprintf("\n=== %s ===\n", outcome_label))
     cat(sprintf("N = %d\n", nrow(data)))
-    cat(sprintf("Muslim share: Mean = %.3f, Median = %.3f\n",
-                mean(data$muslim_share), median(data$muslim_share)))
+    cat(sprintf(
+      "Muslim share: Mean = %.3f, Median = %.3f\n",
+      mean(data$muslim_share), median(data$muslim_share)
+    ))
     cat(sprintf("%% below 0.10: %.1f%%\n\n", mean(data$muslim_share < 0.10) * 100))
 
     formula_linear <- as.formula(paste(outcome_var, "~ female * muslim_share"))
     m_linear <- lm(formula_linear, data = data)
-    cat(sprintf("Linear: Female × Muslim Share = %.3f (SE: %.3f)\n\n",
-                coef(m_linear)[4], summary(m_linear)$coefficients[4, 2]))
+    cat(sprintf(
+      "Linear: Female × Muslim Share = %.3f (SE: %.3f)\n\n",
+      coef(m_linear)[4], summary(m_linear)$coefficients[4, 2]
+    ))
 
     data$female_f <- factor(data$female)
     formula_gam <- as.formula(paste(outcome_var, "~ female + s(muslim_share, by = female_f, k = 5)"))
@@ -309,8 +337,10 @@ run_gam_table2 <- function() {
       ci_hi <- diff + 1.96 * se_diff
       sig <- (ci_lo > 0 | ci_hi < 0)
 
-      cat(sprintf("    %.2f     | %+.3f | [%+.3f, %+.3f] %s\n",
-                  ms, diff, ci_lo, ci_hi, ifelse(sig, "*", "")))
+      cat(sprintf(
+        "    %.2f     | %+.3f | [%+.3f, %+.3f] %s\n",
+        ms, diff, ci_lo, ci_hi, ifelse(sig, "*", "")
+      ))
 
       results <- rbind(results, data.frame(
         muslim_share = ms, diff = diff, se_diff = se_diff,
@@ -322,10 +352,10 @@ run_gam_table2 <- function() {
     results
   }
 
-  df_use <- df %>%
+  df_use <- df |>
     filter(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 1 & (is.na(b2_3_) | b2_3_ != 1))
 
-  df_pref <- df %>%
+  df_pref <- df |>
     filter(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 2 & (is.na(b2_3_) | b2_3_ != 1))
 
   results_use <- run_gam_analysis(df_use, "toiletuse", "Toilet Use (Table 2, models 1-2)")
@@ -340,15 +370,21 @@ run_gam_table2 <- function() {
     geom_ribbon(aes(ymin = ci_lo, ymax = ci_hi, fill = outcome), alpha = 0.2, color = NA) +
     geom_line(linewidth = 1) +
     geom_point(aes(shape = significant), size = 3) +
-    scale_shape_manual(values = c("FALSE" = 1, "TRUE" = 16),
-                       labels = c("FALSE" = "Not Sig.", "TRUE" = "Sig.")) +
+    scale_shape_manual(
+      values = c("FALSE" = 1, "TRUE" = 16),
+      labels = c("FALSE" = "Not Sig.", "TRUE" = "Sig.")
+    ) +
     geom_vline(xintercept = 0.10, linetype = "dotted", color = "darkred") +
-    annotate("text", x = 0.11, y = max(all_results$ci_hi) * 0.9,
-             label = "~80% of data\nbelow this", hjust = 0, size = 3, color = "darkred") +
-    labs(x = "Muslim Share", y = "Female Effect",
-         title = "GAM: Female Effect by Muslim Share (Table 2)",
-         subtitle = "Toilet use shows real effect; preferences show null",
-         color = "Outcome", fill = "Outcome", shape = "") +
+    annotate("text",
+      x = 0.11, y = max(all_results$ci_hi) * 0.9,
+      label = "~80% of data\nbelow this", hjust = 0, size = 3, color = "darkred"
+    ) +
+    labs(
+      x = "Muslim Share", y = "Female Effect",
+      title = "GAM: Female Effect by Muslim Share (Table 2)",
+      subtitle = "Toilet use shows real effect; preferences show null",
+      color = "Outcome", fill = "Outcome", shape = ""
+    ) +
     theme_minimal() +
     theme(legend.position = "bottom")
 

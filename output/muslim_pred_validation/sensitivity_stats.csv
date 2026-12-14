@@ -1,0 +1,13 @@
+,Value
+Original Coefficient,0.1027935707879119
+Original SE,0.00458611807356772
+Simulation Mean,0.10902820545312773
+Simulation SD,0.004570734664912962
+Simulation Median,0.10888664523786709
+Simulation 5th Percentile,0.10285500125754493
+Simulation 95th Percentile,0.11695211003514883
+% Same Sign as Original,100.0
+% Would Reject Null (p<0.05),100.0
+N Valid Simulations,100.0
+Error Rate Used,0.03
+N Simulations,100.0
