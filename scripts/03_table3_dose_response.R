@@ -72,9 +72,9 @@ run_dose_response_coverage <- function() {
       ymax = mean_coverage + 1.96 * se_coverage
     ), width = 0.01) +
     labs(
-      x = "Muslim Share", y = "Coverage 16-17 (%)",
-      title = "Dose-Response: Coverage by Muslim Share",
-      subtitle = "If interaction is real, lines should diverge monotonically",
+      x = "Muslim Share", y = "Households added in 2016-17",
+      title = "Annual additions by Muslim share",
+      subtitle = "Unadjusted group means with pointwise intervals",
       color = "Female Res.", size = "N"
     ) +
     theme_minimal() +
@@ -164,9 +164,9 @@ run_gam_interaction <- function() {
       label = "80% of data\nbelow this", hjust = 0, size = 3, color = "darkred"
     ) +
     labs(
-      x = "Muslim Share", y = "Female Reservation Effect (pp)",
-      title = "GAM: Female Effect by Muslim Share",
-      subtitle = "Effect only significant at Muslim share > 0.35 (tail of distribution)",
+      x = "Muslim Share", y = "Difference in households added",
+      title = "Annual additions by Muslim share",
+      subtitle = "Smoothed reserved minus unreserved difference",
       color = ""
     ) +
     theme_minimal() +

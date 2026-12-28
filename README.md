@@ -5,19 +5,19 @@ Replication and analysis of *When Do Gender Quotas Change Policy? Evidence from 
 ## Main findings
 
 1. **The preference evidence does not establish the proposed mechanism in Uttar Pradesh, where the main reservation comparison is estimated.** UP's three preference interactions are −0.30, −0.60 and +0.26, all imprecise. Madhya Pradesh has positive, more precise estimates of +0.99, +1.07 and +0.60. The pooled survey result therefore needs a state-specific justification before it can explain the UP policy result. [State comparisons](#preferences-by-state).
-2. **The pooled preference pattern depends on the comparison being made.** Adding village fixed effects increases the three interactions from 0.16, 0.20 and 0.13 to 0.35, 0.46 and 0.37; the latter two then have p < 0.05. Toilet-use interactions remain positive across specifications. Within-village preference differences and aggregate preference differences are distinct empirical claims, and the mechanism needs to specify which drives governing decisions. [Covariate adjustment](#preferences-and-covariate-adjustment).
+2. **The pooled preference pattern depends on the comparison being made.** Allowing separate slopes for women and men gives preference interactions of 0.36, 0.36 and 0.24. With village fixed effects they are 0.35, 0.46 and 0.37. Toilet-use interactions remain positive across specifications. Within-village preference differences and aggregate preference differences are distinct empirical claims, and the mechanism needs to specify which drives governing decisions. [Covariate adjustment](#preferences-and-covariate-adjustment).
 3. **NREGA sanitation spending provides no corroboration for a positive spending channel.** Its Female Reservation × Muslim Share interaction is −0.058 (SE 0.030) in 2016 and −0.094 (SE 0.040) in 2017. Explaining more toilet coverage through greater sanitation spending requires reconciling these signs and the programs' different funding channels. [Spending](#nrega-sanitation-spending).
-4. **The positive coverage interaction is concentrated in FY 2016–17.** Estimates are 107–153 that year, −54 to −95 in FY 2017–18, and −32 to −74 in FY 2018–19. Coverage-change estimates remain positive (122–177, p ≈ 0.013–0.014), but the later years do not reproduce the positive point-estimate pattern. Reported coverage also falls in about 12.6% of GPs in FY 2016–17, raising a separate measurement question. [Timing](#coverage-by-fiscal-year) and [coverage revisions](#changes-in-reported-coverage).
-5. **The size and shape of the interaction depend materially on sparse parts of the Muslim-share distribution.** Muslim share is below 0.20 for 80.4% of observations. Raw coverage differences are negative in each bin below 0.25, while higher-share differences fluctuate. Removing just 50 of 7,263 GPs in the [0.55, 0.60) bin lowers the fitted interaction from 107.4 to 81.5, a 24.1% change. Across 50 specifications, 23 have p < 0.05 and all 50 have p < 0.10. [Distribution and flexible fits](#muslim-share-distributions-and-flexible-specifications), [bin exclusions](#muslim-share-bin-exclusions) and [specifications](#bandwidth-and-specification-comparisons).
+4. **The positive annual additions interaction is concentrated in FY 2016–17.** Estimates are 107–153 that year, −54 to −95 in FY 2017–18, and −32 to −74 in FY 2018–19. Interactions for changes in annual additions remain positive (122–177, p ≈ 0.013–0.014), but the later years do not reproduce the positive point-estimate pattern. Fewer additions do not imply a decline in cumulative coverage. [Timing](#coverage-by-fiscal-year) and [outcome scales](#changes-in-reported-coverage).
+5. **The size and shape of the interaction depend materially on sparse parts of the Muslim-share distribution.** Muslim share is below 0.20 for 80.4% of observations. Raw differences in additions are negative in each bin below 0.25, while higher-share differences fluctuate. Removing just 50 of 7,263 GPs in the [0.55, 0.60) bin lowers the fitted interaction from 107.4 to 81.5, a 24.1% change. Across 50 specifications, 23 have p < 0.05 and all 50 have p < 0.10. [Distribution and flexible fits](#muslim-share-distributions-and-flexible-specifications), [bin exclusions](#muslim-share-bin-exclusions) and [specifications](#bandwidth-and-specification-comparisons).
 
-These findings concern the size, persistence and explanation of the estimated response. The positive coverage-change results are part of that evidence. The preference comparisons, spending results and measurement diagnostics need to be reconciled with it before attributing the response to women's sanitation preferences.
+These findings concern the size, persistence and explanation of the estimated response. The positive estimates for changes in annual additions are part of that evidence. The preference comparisons, spending results and measurement diagnostics need to be reconciled with it before attributing the response to women's sanitation preferences.
 
 ## Measures and comparisons
 
 The policy analysis uses the 2015 Uttar Pradesh gram panchayat reservation design. The survey analysis uses the 2014 SQUAT survey across five states. They involve different respondents, geographic samples and outcomes.
 
-- **Toilet coverage:** reported percentage of GP households with toilets in the SBM administrative data.
-- **Latrine preferences:** three codings of survey item `e13_N`, implemented as `latrine_pref1`, `latrine_pref2` and `latrine_pref3` in `code/replication/00_utils.R`.
+- **Annual additions:** SBM counts of households reported covered during each fiscal year, including unapproved cases. The policy tables use households per gram panchayat (GP) unless indicated. The interaction is per unit of Muslim share, so multiply by 0.10 for a ten-point increase in share.
+- **Latrine preferences:** three codings of survey item `e13_N`, implemented as `latrine_pref1`, `latrine_pref2` and `latrine_pref3` in `R/utils.R`.
 - **Female reservation:** whether the GP presidency is reserved for women. Survey comparisons instead use the respondent's gender.
 - **Muslim share:** a proportion from 0 to 1. The policy and survey analyses use their respective data sources.
 
@@ -27,9 +27,9 @@ FY 2013–14 and FY 2014–15 precede the 2015 elections; FY 2015–16 spans the
 
 ## Coverage by fiscal year
 
-None of the six pre-election level comparisons has p < 0.05. The FY 2016–17 interactions are positive (107–153), but the later-year point estimates reverse sign: −54 to −95 in FY 2017–18 and −32 to −74 in FY 2018–19. The observed pattern therefore offers no consistent positive replication across post-election years. Later estimates are imprecise, and a formal comparison across years is needed to establish changes in the effect. These separate level comparisons are not a test establishing parallel trends.
+None of the six pre-election annual count comparisons has p < 0.05. The FY 2016–17 interactions are positive (107–153), but the later-year point estimates reverse sign: −54 to −95 in FY 2017–18 and −32 to −74 in FY 2018–19. The observed pattern therefore offers no consistent positive replication across post-election years. Later estimates are imprecise, and a formal comparison across years is needed to establish changes in the effect. These separate annual comparisons are not a test establishing parallel trends.
 
-Source: `code/replication/02_table3_robustness.R`, `output/replication/pretrends.csv`
+Source: `scripts/02_table3_robustness.R`, `output/replication/pretrends.csv`
 
 | Fiscal Year | Period | BW=0.10 p-value | BW=0.075 p-value | BW=0.05 p-value |
 |-------------|--------|-----------------|------------------|-----------------|
@@ -41,11 +41,11 @@ Source: `code/replication/02_table3_robustness.R`, `output/replication/pretrends
 | 2018-19 | Post-treatment | 0.56 | 0.61 | 0.37 |
 
 
-## Coverage-change estimates
+## Changes in annual additions
 
-Using FY 2016–17 minus FY 2014–15 coverage gives positive interactions at all three bandwidths. Differencing removes fixed additive differences, but causal interpretation still requires comparable counterfactual changes and measurement over time.
+Using FY 2016–17 minus FY 2014–15 additions gives positive interactions at all three bandwidths. Differencing removes fixed additive differences, but causal interpretation still requires comparable counterfactual changes and measurement over time.
 
-Source: `code/replication/02_table3_robustness.R`, `output/replication/did_robustness.csv`
+Source: `scripts/02_table3_robustness.R`, `output/replication/did_robustness.csv`
 
 | Bandwidth | N | Interaction Coef | SE | p-value |
 |-----------|---|------------------|-----|---------|
@@ -58,7 +58,7 @@ Source: `code/replication/02_table3_robustness.R`, `output/replication/did_robus
 
 The main policy comparison is in Uttar Pradesh, but its survey preference interactions are negative for two measures and positive for the third, with substantial uncertainty. Madhya Pradesh has the clearest positive preference pattern. The pooled evidence does not establish that the proposed preference mechanism operates in the state supplying the policy estimate. A formal between-state comparison would be needed to establish that the state coefficients differ; the UP estimates also leave room for positive effects.
 
-Source: `code/replication/01_table2.R`, `output/replication/table2_by_state.csv`
+Source: `scripts/01_table2.R`, `output/replication/table2_by_state.csv`
 
 Parentheses report standard errors. Significance markers follow the saved tables.
 
@@ -73,15 +73,16 @@ Parentheses report standard errors. Significance markers follow the saved tables
 
 ## Preferences and covariate adjustment
 
-None of the three raw preference interactions has p < 0.05 (p = 0.202, 0.096 and 0.231). Adding village fixed effects roughly doubles their sizes, and the second and third then have p = 0.028 and 0.045. The sample also changes from 1,512 to 1,477 respondents. Thus the reported preference result depends on both the comparison and the estimation sample; it is not a uniform pattern across specifications.
+The original raw model omits the Muslim-share main effect, forcing the male slope to zero. Its interaction measures the female slope. Allowing both slopes gives differences of 0.357, 0.356 and 0.238 (robust SEs 0.185, 0.190 and 0.158). Adding village fixed effects changes the sample from 1,512 to 1,477 respondents. The second and third interactions then have p = 0.028 and 0.045. The original raw row uses conventional standard errors. The other rows use heteroskedasticity-robust errors.
 
 This matters for the mechanism: an argument about within-village gender differences must explain how those differences translate into policy, while an argument about aggregate preference demand needs evidence at that level. Controls can legitimately increase coefficients. The increase alone does not establish a statistical artifact. Toilet-use interactions, by comparison, are positive throughout (0.13–0.19).
 
-Source: `code/replication/01_table2.R` → `run_table2_control_sensitivity()`, `output/replication/table2_control_sensitivity.csv`
+Source: `scripts/01_table2.R` → `run_table2_control_sensitivity()`, `output/replication/table2_control_sensitivity.csv`
 
 | Specification | Toilet Use | Pref 1 | Pref 2 | Pref 3 |
 |---------------|------------|--------|--------|--------|
-| 1. Raw (no FE, no controls) | 0.19*** | 0.16 | 0.20 | 0.13 |
+| 1. Restricted (male slope zero) | 0.19*** | 0.16 | 0.20 | 0.13 |
+| 1b. Both slopes, no FE | 0.14** | 0.36 | 0.36 | 0.24 |
 | 2. Village FE only | 0.13** | 0.35 | 0.46* | 0.37* |
 | 3. Village FE + Wealth | 0.13** | 0.31 | 0.42* | 0.36* |
 | 4. Paper spec (+ Edu FE) | 0.13** | 0.34 | 0.43* | 0.38* |
@@ -97,11 +98,11 @@ Source: `code/replication/01_table2.R` → `run_table2_control_sensitivity()`, `
 
 ## NREGA sanitation spending
 
-The reported Female Reservation × Muslim Share interactions are negative in both 2016 and 2017, opposite to a channel in which the reservation-induced spending response increases with Muslim share. The 2017 estimate is −0.094 (SE 0.040). These results require reconciliation with the positive coverage interaction if spending is offered as corroborating mechanism evidence.
+The reported Female Reservation × Muslim Share interactions are negative in both 2016 and 2017, opposite to a channel in which the reservation-induced spending response increases with Muslim share. The 2017 estimate is −0.094 (SE 0.040). These results require reconciliation with the positive annual additions interaction if spending is offered as corroborating mechanism evidence.
 
 NREGA spending and SBM toilet coverage involve different programs and measures, so a decline in this spending interaction does not by itself establish a decline in total sanitation provision. Nor does the interaction alone give the full reservation effect at a particular Muslim share.
 
-Source: `code/replication/05_mnrega.R`, `output/replication/mnrega_heterogeneous.csv`
+Source: `scripts/05_mnrega.R`, `output/replication/mnrega_heterogeneous.csv`
 
 The dagger marks p < 0.05 in the retained table.
 
@@ -113,22 +114,22 @@ The dagger marks p < 0.05 in the retained table.
 
 ## Timing across outcomes
 
-FY 2016–17 coverage interactions are positive (107–153); FY 2015–16 interactions range from −9 to −36. Total NREGA spending interactions are negative in 2014 (−0.46 to −0.88), and sanitation interactions are negative in 2016–2017. These outcomes and fiscal windows need separate interpretations.
+FY 2016–17 annual additions interactions are positive (107–153); FY 2015–16 interactions range from −9 to −36. Total NREGA spending interactions are negative in 2014 (−0.46 to −0.88), and sanitation interactions are negative in 2016–2017. These outcomes and fiscal windows need separate interpretations.
 
-Source: `code/replication/02_table3_robustness.R`, `output/replication/pretrends.csv`, `output/replication/mnrega_heterogeneous.csv`
+Source: `scripts/02_table3_robustness.R`, `output/replication/pretrends.csv`, `output/replication/mnrega_heterogeneous.csv`
 
 
 ## Muslim-share distributions and flexible specifications
 
-The raw coverage differences are negative in every displayed bin below Muslim share 0.25, rise to +32.4 percentage points in the 0.30–0.35 bin, then fall to −9.8 in the next bin. The simple descriptive pattern does not trace a steadily increasing reservation contrast. Sampling noise can make bins nonmonotonic even when the underlying relationship is smooth; these are raw differences, not the paper's instrumental-variable estimates.
+The raw differences in additions are negative in every displayed bin below Muslim share 0.25, rise to +32.4 households in the 0.30–0.35 bin, then fall to −9.8 in the next bin. The simple descriptive pattern does not trace a steadily increasing reservation contrast. Sampling noise can make bins nonmonotonic even when the underlying relationship is smooth; these are raw differences, not the paper's instrumental-variable estimates.
 
-Most observations are at low shares: the median is 0.074 and 80.4% are below 0.20. The smooth fit gives contrasts of about −2 to −3 percentage points at shares 0.05–0.20, compared with +9.0 at 0.40 and +15.6 at 0.50. Thus the positive fitted contrasts occur in a much smaller part of the observed distribution. The bin-deletion results below show that those observations materially affect the linear interaction.
+Most observations are at low shares: the median is 0.074 and 80.4% are below 0.20. The smooth fit gives contrasts of about −2 to −3 households at shares 0.05–0.20, compared with +9.0 at 0.40 and +15.6 at 0.50. Thus the positive fitted contrasts occur in a much smaller part of the observed distribution. The bin-deletion results below show that those observations materially affect the linear interaction.
 
-Source: `code/replication/03_table3_dose_response.R`, `code/replication/01_table2.R`
+Source: `scripts/03_table3_dose_response.R`, `scripts/01_table2.R`
 
-Coverage differences by Muslim-share bin:
+Differences in additions by Muslim-share bin:
 
-| Muslim Share | Female Effect (pp) |
+| Muslim Share | Difference (households) |
 |--------------|-------------------|
 | 0.00–0.05 | -0.6 |
 | 0.05–0.10 | -2.9 |
@@ -140,7 +141,9 @@ Coverage differences by Muslim-share bin:
 | 0.35–0.40 | -9.8 |
 | 0.40–0.45 | +1.2 |
 
-Uttar Pradesh preference differences by Muslim-share bin:
+Uttar Pradesh preference differences by Muslim-share bin (broader sample):
+
+The bins and preference smoother omit the selected-respondent restriction used in the state regressions. They describe a different sample. The UP bins also require at least ten observations of each sex. The six reported bins contain 2,357 of 2,375 eligible UP respondents.
 
 Women report similar or lower preferences in the displayed bins below 0.50; the positive difference at 0.50–0.60 rests on 31 observations. This descriptive pattern supplies little support for a steadily increasing female preference advantage in UP. It is distinct from the consistently positive gender differences in toilet use.
 
@@ -152,26 +155,25 @@ Women report similar or lower preferences in the displayed bins below 0.50; the 
 | 0.3–0.4 | **-0.12** | 135 |
 | 0.4–0.5 | **-0.08** | 62 |
 | 0.5–0.6 | +0.16 | 31 |
-| 0.9–1.0 | 0.00 | 11 |
 
-For scale, the table evaluates the interaction contribution at shares 0.10, 0.20 and 0.30 and reports the sample percentage below each value. These contributions exclude the reservation main effect, −11.68 at bandwidth 0.10. For example, the full fitted contrast at share 0.10 is approximately −11.68 + 107.44 × 0.10 = −0.94 percentage points.
+For scale, the table evaluates the interaction contribution at shares 0.10, 0.20 and 0.30 and reports the sample percentage below each value. These contributions exclude the reservation main effect, −11.68 at bandwidth 0.10. For example, the full fitted contrast at share 0.10 is approximately −11.68 + 107.44 × 0.10 = −0.94 households.
 
 | Muslim share evaluated | Linear interaction contribution | % of data below this share |
 |--------------|----------------|----------------------|
-| 0.10 | +10.7 pp | 60.7% |
-| 0.20 | +21.5 pp | 80.4% |
-| 0.30 | +32.2 pp | 88.5% |
+| 0.10 | +10.7 households | 60.7% |
+| 0.20 | +21.5 households | 80.4% |
+| 0.30 | +32.2 households | 88.5% |
 
 | Muslim Share | Female Effect | 95% CI | Significant? |
 |--------------|---------------|--------|--------------|
-| 0.05 | -2.0 pp | [-5.6, +1.7] | No |
-| 0.10 | -2.6 pp | [-6.3, +1.1] | No |
-| 0.20 | -1.6 pp | [-6.6, +3.4] | No |
-| 0.30 | +2.7 pp | [-3.7, +9.1] | No |
-| 0.40 | +9.0 pp | [+1.0, +16.9] | **Yes** |
-| 0.50 | +15.6 pp | [+5.9, +25.4] | **Yes** |
+| 0.05 | -2.0 households | [-5.6, +1.7] | No |
+| 0.10 | -2.6 households | [-6.3, +1.1] | No |
+| 0.20 | -1.6 households | [-6.6, +3.4] | No |
+| 0.30 | +2.7 households | [-3.7, +9.1] | No |
+| 0.40 | +9.0 households | [+1.0, +16.9] | **Yes** |
+| 0.50 | +15.6 households | [+5.9, +25.4] | **Yes** |
 
-The coverage intervals above reproduce the saved output. The current script computes `sqrt(se0^2 + se1^2)` for the contrast, omitting the covariance between predictions from the same fitted model. They should not be treated as validated confidence intervals for that contrast. The point-estimate pattern remains a descriptive diagnostic.
+These are pointwise model intervals for descriptive differences. Separate group intercepts and smooths give the same contrast standard errors as the full prediction covariance calculation to numerical precision.
 
 Survey toilet-use smoother:
 
@@ -195,25 +197,28 @@ Survey preference smoother:
 
 ## Changes in reported coverage
 
-About 12.6% of GPs have lower reported coverage in FY 2016–17 than in the preceding year, compared with approximately 1–4% in earlier years. That change makes the stability of the administrative outcome a substantive concern. Administrative revisions, denominator changes and changes in physical coverage are possible explanations; a coverage decline alone cannot distinguish them.
+At bandwidth 0.10, 1,225 of 7,263 GPs (16.9%) reported fewer additions than the year before. For all 7,259 with usable denominators, 100 × `coverage16_17 / hhtotal` matches `hhcoverage_17 - hhcoverage_16` within 0.0001 percentage point. None had lower cumulative coverage. These comparisons cannot establish the accuracy of the reports.
 
-If revisions differ by reservation status and Muslim share, an estimated interaction could reflect reporting changes as well as construction. Differencing addresses a fixed additive reporting error, but not changing reporting practices. If earlier coverage was overstated, higher reported baselines also create more room for downward revision. These are explanations to investigate, not findings that the existing comparison identifies.
+For a ten-point increase in Muslim share, the fitted reservation contrast changes as follows at bandwidth 0.10. All three estimates use the same triangular weighting and robust standard error method.
 
-Source: `code/replication/02_table3_robustness.R` → `run_did_corrected()`, `output/replication/did_robustness_corrected.csv`
+| FY 2016–17 outcome | GPs | Change in contrast | SE | p |
+|---|---:|---:|---:|---:|
+| Annual additions, households | 7,263 | 10.74 | 4.76 | .024 |
+| Annual additions, percentage of households | 7,259 | 2.83 points | 1.06 | .008 |
+| Cumulative coverage, percentage of households | 7,259 | 1.96 points | 1.93 | .310 |
 
-| Fiscal Year | % GPs with Coverage Regression |
-|-------------|--------------------------------|
-| 2013-14 | ~1% |
-| 2014-15 | ~3% |
-| 2015-16 | ~4% |
-| **2016-17** | **~12.6%** |
+The cumulative estimate is imprecise. The different p-values alone do not establish that the effects differ.
+
+[Annual counts](output/replication/pretrends.csv) · [Rates and levels](output/replication/coverage_rates.csv)
+
+The minimum rule below uses annual counts. Its descriptive statistics cover the full file, while each fitted model uses the indicated bandwidth.
 
 | Metric | Value |
 |--------|-------|
 | % GPs whose baseline is changed by the floor rule | 18.5% |
 | Original FY14-15 mean | 8.8 |
 | Floor-baseline FY14-15 mean | 0.7 |
-| Mean reduction | 8.1 pp |
+| Mean reduction | 8.1 households |
 
 | Bandwidth | Original Coef | Original p | Floor-baseline coefficient | Floor-baseline p | Change |
 |-----------|---------------|------------|----------------|-------------|--------|
@@ -226,9 +231,9 @@ The floor-baseline sensitivity uses `min(coverage14_15, coverage15_16, coverage1
 
 ## Muslim-share bin exclusions
 
-Removing only 50 of 7,263 GPs in the [0.55, 0.60) bin lowers the interaction from 107.4 to 81.5 (24.1%). Removing 40 GPs in [0.65, 0.70) lowers it to 88.8 (17.4%). These are substantial magnitude changes from small sample deletions. Other deletions increase the estimate: removing [0.60, 0.65), for example, raises it to 130.1 (21.1%). The fitted slope is sensitive to particular portions of the distribution, rather than uniformly driven upward by every high-share bin. Deletion estimates are diagnostics, not identified corrections.
+The script tests bins containing at least ten GPs. The two bins at or above 0.90 contain eight and three GPs and are skipped. Removing only 50 of 7,263 GPs in the [0.55, 0.60) bin lowers the interaction from 107.4 to 81.5 (24.1%). Removing 40 GPs in [0.65, 0.70) lowers it to 88.8 (17.4%). These are substantial magnitude changes from small sample deletions. Other deletions increase the estimate: removing [0.60, 0.65), for example, raises it to 130.1 (21.1%). The fitted slope is sensitive to particular portions of the distribution, rather than uniformly driven upward by every high-share bin. Deletion estimates are diagnostics, not identified corrections.
 
-Source: `code/replication/02_table3_robustness.R`, `output/replication/leave_one_out.csv`
+Source: `scripts/02_table3_robustness.R`, `output/replication/leave_one_out.csv`
 
 | Dropped Bin | Remaining N | Coefficient | Change from Full |
 |-------------|-------------|-------------|------------------|
@@ -243,7 +248,7 @@ Source: `code/replication/02_table3_robustness.R`, `output/replication/leave_one
 
 All 50 listed specifications have p < 0.10; 23 have p < 0.05. At bandwidth 0.10, all ten have p < 0.05, compared with none at 0.05 or 0.15. At the narrow bandwidth, estimates are larger but less precise; at the widest, estimates are smaller. The size and precision of the result therefore depend on bandwidth, even though the direction and the p < 0.10 pattern are consistent. These are related analyses of the same data, not independent replications.
 
-Source: `code/replication/02_table3_robustness.R`, `output/replication/specification_curve.csv`
+Source: `scripts/02_table3_robustness.R`, `output/replication/specification_curve.csv`
 
 | Bandwidth | Significant (p < 0.05) | Significant (p < 0.10) |
 |-----------|------------------------|------------------------|
@@ -259,7 +264,7 @@ Source: `code/replication/02_table3_robustness.R`, `output/replication/specifica
 
 The reported minimum detectable interaction at 80% power is 133.2. Type M ratios condition on assumed true effects and selection for significance. They illustrate possible magnitude exaggeration under those assumptions, not an estimate of bias in the published coefficient.
 
-Source: `code/replication/04_power_sensitivity.R`, `output/replication/power_analysis.csv`
+Source: `scripts/04_power_sensitivity.R`, `output/replication/power_analysis.csv`
 
 | Metric | Value |
 |--------|-------|
@@ -282,7 +287,7 @@ Source: `code/replication/04_power_sensitivity.R`, `output/replication/power_ana
 
 The saved diagnostic reports E-values of 8.08 and 1.72 and partial R² of 0.15%. Applying risk-ratio sensitivity interpretations to this continuous-outcome interaction requires checking the conversion and assumptions in the script. These quantities alone do not identify omitted confounding or resolve the design.
 
-Source: `code/replication/04_power_sensitivity.R`, `output/replication/sensitivity_analysis.csv`
+Source: `scripts/04_power_sensitivity.R`, `output/replication/sensitivity_analysis.csv`
 
 | Metric | Value |
 |--------|-------|
@@ -293,7 +298,7 @@ Source: `code/replication/04_power_sensitivity.R`, `output/replication/sensitivi
 
 ## Interpreting the policy and mechanism evidence together
 
-The coverage-change specification yields a positive interaction across all three reported bandwidths. The remaining questions concern its persistence, its sensitivity to the distribution of Muslim share, and whether the survey and spending measures explain it. Survey preferences, actual toilet use, construction and spending are different outcomes; showing one does not establish the causal link to the next.
+The specification for changes in annual additions yields a positive interaction across all three reported bandwidths. The remaining questions concern its persistence, its sensitivity to the distribution of Muslim share, and whether the survey and spending measures explain it. Survey preferences, actual toilet use, construction and spending are different outcomes; showing one does not establish the causal link to the next.
 
 Program targeting, economic change and SBM implementation are candidate explanations for time-varying sanitation patterns. Their correlation with Muslim share alone would not invalidate the reservation design. An alternative explanation would have to affect the identified reservation contrast or its measurement in a way the specification does not absorb. The existing diagnostics do not identify which explanation accounts for the FY 2016–17 pattern.
 
@@ -389,11 +394,11 @@ analyses run without any download (`make run` / `make check`). Restore the archi
 - `output/replication/mnrega_main.csv` - NREGA main effects (simple RD)
 - `output/replication/mnrega_main_bw*.tex` - LaTeX tables by bandwidth
 - `output/replication/mnrega_heterogeneous.csv` - NREGA heterogeneous effects (Female × Muslim interaction by year)
-- `output/replication/dose_response_coverage.csv` - Toilet coverage by Muslim share bin
+- `output/replication/dose_response_coverage.csv` - Annual additions by Muslim share bin
 - `output/replication/dose_response_coverage.pdf` - Toilet coverage dose-response plot
 - `output/replication/dose_response_preferences.csv` - Latrine preferences by Muslim share bin
 - `output/replication/gam_interaction.csv` - GAM predicted effects for Table 3
-- `output/replication/gam_interaction.pdf` - GAM plot for Table 3 (toilet coverage)
+- `output/replication/gam_interaction.pdf` - GAM plot for Table 3 (annual additions)
 - `output/replication/gam_table2.csv` - GAM predicted effects for Table 2
 - `output/replication/gam_table2.pdf` - GAM plot for Table 2 (toilet use and preferences)
 - `output/replication/leave_one_out.csv` - Leave-one-out analysis results

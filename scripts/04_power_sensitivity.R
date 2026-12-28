@@ -146,7 +146,7 @@ run_sensitivity_analysis <- function() {
   cat("============================================================\n\n")
 
   cat("Observed Results:\n")
-  cat(sprintf("  Coefficient: %.1f pp\n", coef_obs))
+  cat(sprintf("  Coefficient: %.1f households per unit of Muslim share\n", coef_obs))
   cat(sprintf("  95%% CI: [%.1f, %.1f]\n", ci_lo, ci_hi))
   cat(sprintf("  Standard Error: %.1f\n", se_obs))
   cat(sprintf("  Outcome SD: %.1f\n\n", outcome_sd))
@@ -164,9 +164,7 @@ run_sensitivity_analysis <- function() {
   cat(sprintf("E-value (95%% CI lower bound): %.2f\n\n", evalue_ci))
 
   cat("Interpretation:\n")
-  cat(sprintf("To explain away the POINT ESTIMATE, an unmeasured confounder\n"))
-  cat(sprintf("would need to be associated with BOTH the treatment AND outcome\n"))
-  cat(sprintf("by a risk ratio of at least %.2f each.\n\n", evalue_point))
+  cat("The risk ratio conversion is illustrative. It does not bound confounding for this IV interaction.\n")
 
   m_reduced <- lm(coverage16_17 ~ runningvar2_norm_std + muslim_share, data = df, weights = weight)
   m_full <- lm(
