@@ -52,9 +52,9 @@ main <- function() {
   write.csv(summary_df, file.path(validation_out, "tail_density_table.csv"), row.names = FALSE)
 
   p <- ggplot(gp_full |> filter(!is.na(.data$muslim_share)), aes(x = .data$muslim_share)) +
-    geom_histogram(bins = 50, fill = "#08519C", colour = "white", alpha = 0.85) +
-    geom_vline(xintercept = 0.5, linetype = "dashed", colour = "#B2182B") +
-    geom_vline(xintercept = 0.6, linetype = "dotted", colour = "#D95F02") +
+    geom_histogram(bins = 50, fill = "#08519C", color = "white", alpha = 0.85) +
+    geom_vline(xintercept = 0.5, linetype = "dashed", color = "#B2182B") +
+    geom_vline(xintercept = 0.6, linetype = "dotted", color = "#D95F02") +
     labs(
       title = "Distribution of GP Muslim share (post-period sample)",
       x = "GP Muslim share",

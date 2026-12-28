@@ -21,6 +21,10 @@ source("R/utils.R")
 #   coverage18_19: Apr 2018 - Mar 2019 (POST)
 # =============================================================================
 
+coverage_measures <- function(df) {
+  mutate(df, annual_pct = if_else(hhtotal > 0, 100 * coverage16_17 / hhtotal, NA_real_))
+}
+
 run_pretrends <- function() {
   df <- load_gp_data()
 
@@ -89,6 +93,21 @@ run_pretrends <- function() {
 
   csv_df <- do.call(rbind, csv_rows)
 
+  # Only compare rates and cumulative levels where the denominator is defined.
+  rates <- coverage_measures(df) |>
+    filter(is.finite(annual_pct), is.finite(hhcoverage_17))
+  scales <- lapply(c("annual_pct", "hhcoverage_17"), function(outcome) {
+    fit <- run_het_2sls(rates, outcome, 0.10)
+    stopifnot(!is.null(fit$coefs))
+    b <- unname(fit$coefs["female_x_muslim"])
+    se <- unname(fit$ses["female_x_muslim"])
+    data.frame(
+      outcome = outcome, bandwidth = 0.10, n = fit$n,
+      points_per_ten_point_share = b / 10, se = se / 10, p = 2 * pnorm(-abs(b / se))
+    )
+  })
+  write.csv(bind_rows(scales), "output/replication/coverage_rates.csv", row.names = FALSE)
+
   cat("Fiscal Year    | Period          | BW=0.10        | BW=0.075       | BW=0.05\n")
   cat(paste(rep("-", 80), collapse = ""), "\n")
 
@@ -130,8 +149,8 @@ run_pretrends <- function() {
 
 # =============================================================================
 # SECTION 2: DID-STYLE ROBUSTNESS (Change as outcome)
-# Purpose: Test if result holds when using coverage CHANGE (post - pre)
-# instead of coverage levels
+# Purpose: Test if result holds when using change in annual additions (post - pre)
+# instead of annual counts
 # =============================================================================
 
 run_did_robustness <- function() {
@@ -174,7 +193,7 @@ run_did_robustness <- function() {
   cat("DID-Style Robustness: Coverage CHANGE as Outcome\n")
   cat("============================================================\n\n")
   cat("Outcome: coverage16_17 - coverage14_15 (post minus pre)\n")
-  cat("This tests whether the interaction affects coverage GAINS,\n")
+  cat("This tests whether the interaction affects the change in annual additions,\n")
   cat("not just post-treatment levels.\n\n")
 
   bandwidths <- c(0.10, 0.075, 0.05)
@@ -205,9 +224,9 @@ run_did_robustness <- function() {
 
   cat("\n* = p < 0.05\n")
   if (any(results_df$Interaction_pval < 0.05)) {
-    cat("\nCoverage-change interaction: p < 0.05.\n")
+    cat("\nChange in annual additions interaction: p < 0.05.\n")
   } else {
-    cat("\nCoverage-change interaction: p >= 0.05.\n")
+    cat("\nChange in annual additions interaction: p >= 0.05.\n")
   }
 
   write.csv(results_df, "output/replication/did_robustness.csv", row.names = FALSE)
@@ -216,13 +235,8 @@ run_did_robustness <- function() {
 }
 
 # =============================================================================
-# SECTION 2b: DID WITH MEASUREMENT-ERROR-CORRECTED BASELINE
-# Purpose: Address over-reporting in SBM data by using floor correction.
-# For pre-treatment years, take minimum of (that year, all later years up to 16-17)
-# coverage14_15_corrected = min(coverage14_15, coverage15_16, coverage16_17)
-# This identifies over-reporting: if a GP reported X toilets in 14-15 but only
-# Y < X in 16-17, then X was over-reported.
-# =============================================================================
+# SECTION 2b: Minimum annual count sensitivity
+# The minimum includes post-election additions and cannot identify reporting errors.
 
 run_did_corrected <- function() {
   df <- load_gp_data()
@@ -272,23 +286,22 @@ run_did_corrected <- function() {
   }
 
   cat("============================================================\n")
-  cat("DID with Measurement-Error-Corrected Baseline\n")
+  cat("DID with Minimum Annual Count\n")
   cat("============================================================\n\n")
-  cat("Floor correction: cov14_corrected = min(cov14_15, cov15_16, cov16_17)\n")
-  cat("This identifies over-reporting by taking minimum across years.\n\n")
-  cat(sprintf("Data Quality Check:\n"))
-  cat(sprintf("  GPs with corrected baseline: %d / %d (%.1f%%)\n", n_corrected, n_total, pct_corrected))
+  cat("Minimum rule: cov14_corrected = min(cov14_15, cov15_16, cov16_17)\n")
+  cat("Annual counts can fall even when cumulative coverage rises.\n\n")
+  cat(sprintf("Sensitivity check:\n"))
+  cat(sprintf("  GPs with minimum baseline: %d / %d (%.1f%%)\n", n_corrected, n_total, pct_corrected))
   cat(sprintf("  Original FY14-15 mean: %.1f\n", orig_mean))
-  cat(sprintf("  Corrected FY14-15 mean: %.1f\n", corr_mean))
-  cat(sprintf("  Mean reduction: %.1f pp\n\n", orig_mean - corr_mean))
+  cat(sprintf("  Minimum FY14-15 mean: %.1f\n", corr_mean))
+  cat(sprintf("  Mean reduction: %.1f households\n\n", orig_mean - corr_mean))
 
   bandwidths <- c(0.10, 0.075, 0.05)
-  results_orig <- list()
   results_corr <- list()
 
-  cat("Comparison: Original vs Corrected Baseline\n")
+  cat("Comparison: Original vs Minimum Baseline\n")
   cat(paste(rep("-", 80), collapse = ""), "\n")
-  cat("            |      Original DID      |      Corrected DID      | Change\n")
+  cat("            |      Original DID      |      Minimum DID      | Change\n")
   cat("Bandwidth   | Coef     SE     p-val  | Coef     SE     p-val   | in Coef\n")
   cat(paste(rep("-", 80), collapse = ""), "\n")
 
@@ -307,14 +320,6 @@ run_did_corrected <- function() {
         r_corr$coef, r_corr$se, r_corr$pval, sig_corr, change_pct
       ))
 
-      results_orig[[length(results_orig) + 1]] <- data.frame(
-        Outcome = "coverage_change", Bandwidth = bw, N = r_orig$n,
-        Interaction_Coef = round(r_orig$coef, 4),
-        Interaction_SE = round(r_orig$se, 4),
-        Interaction_pval = round(r_orig$pval, 4),
-        stringsAsFactors = FALSE
-      )
-
       results_corr[[length(results_corr) + 1]] <- data.frame(
         Outcome = "coverage_change_corrected", Bandwidth = bw, N = r_corr$n,
         Interaction_Coef = round(r_corr$coef, 4),
@@ -329,22 +334,7 @@ run_did_corrected <- function() {
   cat("* = p < 0.05\n\n")
 
   results_corr_df <- do.call(rbind, results_corr)
-  results_orig_df <- do.call(rbind, results_orig)
-
-  cat("Interpretation:\n")
-  if (nrow(results_corr_df) > 0 && nrow(results_orig_df) > 0) {
-    coef_change <- results_corr_df$Interaction_Coef[1] - results_orig_df$Interaction_Coef[1]
-    if (coef_change > 10) {
-      cat("  Coefficient INCREASES: Over-reporting was higher in control group\n")
-      cat("  (treatment effect was UNDERSTATED in original analysis)\n")
-    } else if (coef_change < -10) {
-      cat("  Coefficient DECREASES: Over-reporting was higher in treatment group\n")
-      cat("  (treatment effect was OVERSTATED in original analysis)\n")
-    } else {
-      cat("  Coefficient is SIMILAR: Over-reporting was orthogonal to treatment\n")
-      cat("  (measurement error did not bias the interaction estimate)\n")
-    }
-  }
+  cat("The minimum uses post-election counts and cannot identify over-reporting.\n")
 
   write.csv(results_corr_df, "output/replication/did_robustness_corrected.csv", row.names = FALSE)
   cat("\nSaved: output/replication/did_robustness_corrected.csv\n")
@@ -607,7 +597,7 @@ if (sys.nframe() == 0) {
   cat("\n--- DID-Style Robustness ---\n")
   run_did_robustness()
 
-  cat("\n--- DID with Corrected Baseline ---\n")
+  cat("\n--- DID with Minimum Baseline ---\n")
   run_did_corrected()
 
   cat("\n--- Leave-One-Out Analysis ---\n")

@@ -160,6 +160,10 @@ run_table2_control_sensitivity <- function() {
 
   run_specs <- function(data, outcome) {
     m1 <- lm(as.formula(paste(outcome, "~ female + female_x_muslim")), data = data)
+    # Without village effects, omitting share constrains the male slope to zero.
+    unrestricted <- feols(as.formula(paste(outcome, "~ female + muslim_share + female_x_muslim")),
+      data = data, vcov = "hetero"
+    )
     m2 <- feols(as.formula(paste(outcome, "~ female + female_x_muslim | villagecode_f")),
       data = data, vcov = "hetero"
     )
@@ -192,6 +196,7 @@ run_table2_control_sensitivity <- function() {
 
     rbind(
       get_row(m1, "1_raw_no_controls", TRUE),
+      get_row(unrestricted, "1b_both_slopes"),
       get_row(m2, "2_village_fe_only"),
       get_row(m3, "3_village_fe_wealth"),
       get_row(m4, "4_paper_spec")
@@ -359,7 +364,7 @@ run_gam_table2 <- function() {
     filter(b1_4_y_ >= 5 & b1_4_y_ <= 65 & g2_9 == 2 & (is.na(b2_3_) | b2_3_ != 1))
 
   results_use <- run_gam_analysis(df_use, "toiletuse", "Toilet Use (Table 2, models 1-2)")
-  results_pref <- run_gam_analysis(df_pref, "latrine_pref1", "Latrine Preference (Table 2, models 3-5)")
+  results_pref <- run_gam_analysis(df_pref, "latrine_pref1", "Latrine preference (broader sample)")
 
   all_results <- rbind(results_use, results_pref)
   write.csv(all_results, "output/replication/gam_table2.csv", row.names = FALSE)
@@ -381,8 +386,8 @@ run_gam_table2 <- function() {
     ) +
     labs(
       x = "Muslim Share", y = "Female Effect",
-      title = "GAM: Female Effect by Muslim Share (Table 2)",
-      subtitle = "Toilet use shows real effect; preferences show null",
+      title = "Survey differences by Muslim share",
+      subtitle = "Descriptive differences with pointwise intervals",
       color = "Outcome", fill = "Outcome", shape = ""
     ) +
     theme_minimal() +

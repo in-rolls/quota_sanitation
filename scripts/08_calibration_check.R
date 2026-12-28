@@ -54,9 +54,9 @@ main <- function() {
   write.csv(err_tbl, file.path(validation_out, "calibration_errors_by_tercile.csv"), row.names = FALSE)
 
   p_cal <- ggplot(tehsil, aes(x = .data$muslim_propcensus, y = .data$tehsilmuslimprop_paper)) +
-    geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#B2182B") +
-    geom_point(alpha = 0.6, colour = "#08519C") +
-    geom_smooth(method = "lm", se = FALSE, colour = "grey20", linewidth = 0.7) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "#B2182B") +
+    geom_point(alpha = 0.6, color = "#08519C") +
+    geom_smooth(method = "lm", se = FALSE, color = "grey20", linewidth = 0.7) +
     facet_wrap(~ muslim_tercile, scales = "free") +
     labs(
       title = "Tehsil-level calibration by Census Muslim-share tercile",
@@ -66,8 +66,8 @@ main <- function() {
     theme_paper()
 
   p_err <- ggplot(tehsil, aes(x = .data$muslim_tercile, y = .data$signed_error)) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "#B2182B") +
-    geom_boxplot(fill = "#9ECAE1", colour = "#08519C", alpha = 0.8) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "#B2182B") +
+    geom_boxplot(fill = "#9ECAE1", color = "#08519C", alpha = 0.8) +
     labs(
       title = "Signed prediction error by Census Muslim-share tercile",
       x = "Census Muslim-share tercile",
