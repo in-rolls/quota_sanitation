@@ -92,9 +92,9 @@ main <- function(n_sims = 100L, error_rate = 0.03, bandwidth = 0.1, seed = 42L) 
   write.csv(stats_df, file.path(validation_out, "sensitivity_stats.csv"), row.names = FALSE)
 
   p <- ggplot(results_df |> filter(!is.na(.data$coefficient)), aes(x = .data$coefficient)) +
-    geom_histogram(bins = 25, fill = "#08519C", colour = "white", alpha = 0.85) +
-    geom_vline(xintercept = orig["coef"], colour = "#B2182B", linewidth = 0.9) +
-    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey30") +
+    geom_histogram(bins = 25, fill = "#08519C", color = "white", alpha = 0.85) +
+    geom_vline(xintercept = orig["coef"], color = "#B2182B", linewidth = 0.9) +
+    geom_vline(xintercept = 0, linetype = "dashed", color = "grey30") +
     labs(
       title = "Heterogeneity coefficient under 3% simulated misclassification",
       x = "Female reservation x Muslim share coefficient",

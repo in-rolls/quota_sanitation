@@ -65,17 +65,17 @@ main <- function() {
     )
   )
 
-  p <- ggplot(plot_df, aes(x = .data$x, y = .data$y, colour = .data$tercile)) +
-    geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
+  p <- ggplot(plot_df, aes(x = .data$x, y = .data$y, color = .data$tercile)) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "grey40") +
     geom_point(alpha = 0.65, size = 1.6) +
-    geom_smooth(method = "lm", se = FALSE, colour = "grey15", linewidth = 0.65) +
+    geom_smooth(method = "lm", se = FALSE, color = "grey15", linewidth = 0.65) +
     facet_wrap(~ panel) +
-    scale_colour_manual(values = c("#1B9E77", "#D95F02", "#7570B3")) +
+    scale_color_manual(values = c("#1B9E77", "#D95F02", "#7570B3")) +
     labs(
       title = "Extended Figure C2: tehsil-level calibration across adjustment formulas",
       x = "Census benchmark Muslim share",
       y = "Predicted Muslim household share",
-      colour = "Census tercile"
+      color = "Census tercile"
     ) +
     theme_paper() +
     theme(legend.position = "bottom")
