@@ -2,6 +2,16 @@
 
 Replication and analysis of *When Do Gender Quotas Change Policy? Evidence from Household Toilet Provision in India*. The central question is whether the estimated sanitation response to women's reservations is explained by women's preferences, particularly in villages with larger Muslim populations.
 
+## Published article
+
+The [2025 article](https://doi.org/10.1086/729342) is the reference for these checks. The analysis below started from the 2023 paper. The [earliest snapshot](https://github.com/in-rolls/quota_sanitation/tree/e173bd656d1a2bea79b4ed00c5129d291f0989c1) already combines code, output and a paper. We retain that history. The [exhibit ledger](reproduction/exhibits.csv) records independent R estimates for selected cells in Tables 2 and 4. It leaves Table 2 column 2 outside the comparison.
+
+1. [What the 24 points measure](https://github.com/in-rolls/quota_spending_review/pull/9). Among Muslim women reporting water or sewage problems, the estimated reservation effect differs by 24.19 percentage points between female and male heads. For female heads alone the estimate is 15.83 points with a 95% interval from −5.98 to 37.63. [Table 4 code](https://github.com/in-rolls/quota_sanitation/blob/e173bd656d1a2bea79b4ed00c5129d291f0989c1/code/table_4.do).
+2. [Village clustering](https://github.com/in-rolls/quota_spending_review/pull/8). The [Table 2 code](https://github.com/in-rolls/quota_sanitation/blob/e173bd656d1a2bea79b4ed00c5129d291f0989c1/code/table_2.do#L86-L105) uses robust errors. Allowing responses within villages to move together raises the top-two standard error from 0.200 to 0.232 and gives p = 0.063.
+3. [District overlap](https://github.com/in-rolls/quota_spending_review/pull/17). Only two of 34 districts include Muslim women in female-headed households under both reservation states. Seven of 55 such respondents live there. Allowing differences by household type to vary by district moves the interaction from +24.19 to +3.24 points using all 440 respondents. Restricting the original model to those two districts gives +12.50 points (133 respondents).
+
+Run `make replicate` and `make check` from the [review checkout](https://github.com/in-rolls/quota_spending_review/tree/8317c790dac1be69b4662f7d05229618585f4b0d) with its [listed inputs](https://github.com/in-rolls/quota_spending_review/blob/8317c790dac1be69b4662f7d05229618585f4b0d/notes/replication.md#acquisition-and-reruns). The ledger points to the frozen results there. The checks do not establish that every archived input matches the final release.
+
 ## Main findings
 
 1. **The preference evidence does not establish the proposed mechanism in Uttar Pradesh, where the main reservation comparison is estimated.** UP's three preference interactions are −0.30, −0.60 and +0.26, all imprecise. Madhya Pradesh has positive, more precise estimates of +0.99, +1.07 and +0.60. The pooled survey result therefore needs a state-specific justification before it can explain the UP policy result. [State comparisons](#preferences-by-state).
